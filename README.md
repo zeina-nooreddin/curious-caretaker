@@ -1,3 +1,5 @@
+<img width="1376" height="705" alt="Curious Logo" src="https://github.com/user-attachments/assets/75b39d85-fc8e-48a6-ae97-87da48b2d6be" />
+
 # curious-caretaker
 
 Curious Caretaker is a 2D puzzle RPG developed in JavaFX for the SE220 Object-Oriented Programming II course. Players guide an alien across troubled dimensions using item-management mechanics: sorting phishing data in a corrupted robot, navigating oil hazards to recycle waste and revive plants, and delivering medical supplies to patients in a clinic to restore each world.
