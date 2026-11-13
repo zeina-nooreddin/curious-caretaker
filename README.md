@@ -24,14 +24,19 @@ The game uses an extensible entity-based architecture where core interaction loo
 
 # Rough Project Structure (to be edited)
 
-```
 src/
-├── Main.java               # Primary window / stage
-├── InputHandler.java       # Key listener for movement and player actions
-├── Level.java              # Core level rendering and collision processing
-├── DialogueManager.java    # Handles conversation text and the dialogue box
-└── entities/
-    ├── Player.java     # Movement, directional sprites, and inventory state
-    ├── Item.java       # Pickable item blueprints
-    ├── DropZone.java   # Delivery targets and interaction resolution
-    └── Hazard.java     # Static environment obstacles
+└── curiouscaretaker/
+    ├── Main.java                # Main game window and game loop
+    ├── InputHandler.java        # Handles keyboard inputs and player actions
+    ├── Level.java               # Level rendering and collision handling
+    ├── DialogueManager.java     # Handles conversations and displays the dialogue box
+    │
+    ├── entities/
+    │   ├── Player.java          # Player movement, sprites, and inventory
+    │   ├── Item.java            # Items that can be picked up
+    │   ├── DropZone.java        # Item delivery and interactions
+    │   └── Hazard.java          # Obstacles in the game
+    │
+    ├── playerSprites/           # Player sprites and animations
+    ├── itemSprites/             # Game item images
+    └── fonts/                   # Pixel font used for dialogue
