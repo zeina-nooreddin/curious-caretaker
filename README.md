@@ -26,9 +26,10 @@ The game uses an extensible entity-based architecture where core interaction loo
 
 ```
 src/
-├── Main.java           # Primary window / stage
-├── InputHandler.java   # Key listener for movement and player actions
-├── Level.java          # Core level rendering and collision processing
+├── Main.java               # Primary window / stage
+├── InputHandler.java       # Key listener for movement and player actions
+├── Level.java              # Core level rendering and collision processing
+├── DialogueManager.java    # Handles conversation text and the dialogue box
 └── entities/
     ├── Player.java     # Movement, directional sprites, and inventory state
     ├── Item.java       # Pickable item blueprints
