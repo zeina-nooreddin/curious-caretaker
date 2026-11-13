@@ -22,8 +22,9 @@ The game uses an extensible entity-based architecture where core interaction loo
 * Design Pattern: Object-Oriented Entity Component Design
 
 
-# Rough Project Structure (to be edited)
+## Rough Project Structure (to be edited)
 
+```text
 src/
 └── curiouscaretaker/
     ├── Main.java                # Main game window and game loop
@@ -40,3 +41,4 @@ src/
     ├── playerSprites/           # Player sprites and animations
     ├── itemSprites/             # Game item images
     └── fonts/                   # Pixel font used for dialogue
+```
