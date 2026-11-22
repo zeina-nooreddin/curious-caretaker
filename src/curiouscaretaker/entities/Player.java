@@ -2,6 +2,7 @@
 package curiouscaretaker.entities;
 
 import curiouscaretaker.InputHandler;
+import curiouscaretaker.InputHandler;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
