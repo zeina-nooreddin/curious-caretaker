@@ -22,23 +22,26 @@ The game uses an extensible entity-based architecture where core interaction loo
 * Design Pattern: Object-Oriented Entity Component Design
 
 
-## Rough Project Structure (to be edited)
+## Project Structure
 
 ```text
-src/
-└── curiouscaretaker/
-    ├── Main.java                # Main game window and game loop
-    ├── InputHandler.java        # Handles keyboard inputs and player actions
-    ├── Level.java               # Level rendering and collision handling
-    ├── DialogueManager.java     # Handles conversations and displays the dialogue box
-    │
-    ├── entities/
-    │   ├── Player.java          # Player movement, sprites, and inventory
-    │   ├── Item.java            # Items that can be picked up
-    │   ├── DropZone.java        # Item delivery and interactions
-    │   └── Hazard.java          # Obstacles in the game
-    │
-    ├── playerSprites/           # Player sprites and animations
-    ├── itemSprites/             # Game item images
-    └── fonts/                   # Pixel font used for dialogue
+src/curiouscaretaker/
+├── Main.java              # Game window, game loop, level switching
+├── InputHandler.java      # Keyboard input
+├── DialogueManager.java   # Dialogue box
+├── Level.java             # Level rules: collisions, pick-up/deliver, win check
+├── LevelFactory.java      # Builds each level's layout
+├── entities/
+│   ├── Player.java        # Movement, sprites, inventory
+│   ├── Item.java          # Items that can be picked up
+│   ├── GameObject.java    # Solid objects with a sprite (furniture)
+│   ├── DropZone.java      # Delivery targets (bins, plants, patients)
+│   └── Hazard.java        # Obstacles that hurt the player
+├── fonts/                 # Pixel font
+├── playerSprites/         # Player animations
+├── itemSprites/           # Pick-up item images
+└── levelSprites/          # One folder per level: background + its sprites
+    ├── cyber/
+    ├── garden/
+    └── ward/
 ```
