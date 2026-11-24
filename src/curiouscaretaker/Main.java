@@ -39,20 +39,14 @@ public class Main extends Application {
 
         GraphicsContext gc = canvas.getGraphicsContext2D();
 
-        // THIS IS ALL TEMPORARY: stand-in for the level until the real Level class exists
-        double levelWidth = 550;
-        double levelHeight = 400;
-        double wallHeight = 70;
+        // TEST: centre the 768x432 level in the window
+        double levelX = (WIDTH - Level.WIDTH) / 2.0;
+        double levelY = (HEIGHT - Level.HEIGHT) / 2.0 - 40;
+        Level level = LevelBuilder.buildCyber();
 
-        double levelX = (WIDTH - levelWidth) / 2.0;
-        double levelY = (HEIGHT - levelHeight) / 2.0 - 40;
-        // END OF TEMPORARY CODE
-
-        Player player = new Player(levelWidth / 2 - 32, wallHeight + 100);
-        player.setBounds(0, levelWidth, wallHeight, levelHeight);
-
-        ArrayList<Item> items = new ArrayList<>();
-
+        Player player = new Player(0, 0);
+        level.start(player); // puts the player at the level's start point
+        
         // TEMPORARY CODE TO TEST DIALOGUE
         String[] speakers = {
             "Alien",
@@ -78,9 +72,10 @@ public class Main extends Application {
             @Override
             public void handle(long currentNanoTime) {
 
-                if (input.jPressed && !previousJ && !dialogue.isActive()) {
+                /* if (input.jPressed && !previousJ && !dialogue.isActive()) {
                     dialogue.startDialogue(speakers, lines);
                 }
+                */
 
                 if (input.spacePressed && !previousSpace) {
                     dialogue.nextDialogue();
@@ -97,20 +92,18 @@ public class Main extends Application {
                 gc.save();
                 gc.translate(levelX, levelY);
 
-                // TEMPORARY CODE STAND-IN FOR LEVEL!!
-                gc.setFill(Color.WHITE);
-                gc.fillRect(0, 0, levelWidth, levelHeight);
-                gc.setFill(Color.GRAY);
-                gc.fillRect(0, 0, levelWidth, wallHeight);
-                // END OF TEMPORARY CODE STAND-IN!!
-
                 if (!dialogue.isActive()) {
-                    player.update(input, items);
+                    level.update(player, input);   // was: player.update(input, items);
                 }
 
-                // level.draw(gc);        <- the level, once it exists
+                level.draw(gc);
                 player.draw(gc);
                 dialogue.draw(gc);
+
+                // TEST: show progress in the window title
+                primaryStage.setTitle(level.isComplete()
+                        ? "Level complete!"
+                        : "Curious Caretaker - mistakes: " + level.getMistakes());
 
                 // Put the origin back
                 gc.restore();

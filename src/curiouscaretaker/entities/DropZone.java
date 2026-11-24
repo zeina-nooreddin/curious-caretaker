@@ -22,7 +22,7 @@ Healthcare: patients that accept the supply matching their symptom
 Items are matched by their id ({@link Item#getId()})
 Use {@link #tryDeliver(Player)} from the level when the player presses J */
 
-public class DropZone {
+public class DropZone extends Item {
 
     // How far (in pixels) around the zone the player may stand and still interact
     private static final double INTERACT_MARGIN = 16;
@@ -52,6 +52,7 @@ public class DropZone {
 
     public DropZone(double x, double y, double width, double height,
                     String acceptedType, String label, int requiredCount) {
+        super(label, x, y, width, height, null);        
         this.x = x;
         this.y = y;
         this.width = width;
