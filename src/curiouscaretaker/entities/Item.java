@@ -1,6 +1,6 @@
 package curiouscaretaker.entities;
 
-import curiouscaretaker.Hud;
+import curiouscaretaker.ui.Hud;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;

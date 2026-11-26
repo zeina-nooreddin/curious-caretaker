@@ -1,5 +1,6 @@
-package curiouscaretaker;
+package curiouscaretaker.ui;
 
+import curiouscaretaker.ui.StartMenu;
 import curiouscaretaker.entities.Player;
 
 import java.net.URL;

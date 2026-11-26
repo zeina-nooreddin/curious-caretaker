@@ -1,5 +1,5 @@
 
-package curiouscaretaker;
+package curiouscaretaker.core;
 
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;

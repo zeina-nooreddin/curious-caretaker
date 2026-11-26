@@ -1,5 +1,13 @@
 package curiouscaretaker;
 
+import curiouscaretaker.ui.Dialogues;
+import curiouscaretaker.ui.DialogueManager;
+import curiouscaretaker.ui.Hud;
+import curiouscaretaker.ui.StartMenu;
+import curiouscaretaker.level.LevelBuilder;
+import curiouscaretaker.level.Level;
+import curiouscaretaker.core.SoundManager;
+import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Player;
 
 import javafx.animation.AnimationTimer;

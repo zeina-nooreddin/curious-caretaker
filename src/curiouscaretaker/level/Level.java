@@ -1,5 +1,7 @@
-package curiouscaretaker;
+package curiouscaretaker.level;
 
+import curiouscaretaker.ui.Hud;
+import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.DropZone;
 import curiouscaretaker.entities.Hazard;

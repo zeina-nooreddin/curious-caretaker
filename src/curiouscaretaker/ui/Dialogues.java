@@ -1,9 +1,9 @@
-package curiouscaretaker;
+package curiouscaretaker.ui;
 
 import java.util.Arrays;
 import java.util.List;
 
-import curiouscaretaker.DialogueManager.Line;
+import curiouscaretaker.ui.DialogueManager.Line;
 
 // All the dialogue in the game lives here, grouped by level, so Main and the entities stay clean
 // DialogueManager only DISPLAYS a conversation, this file only STORES them

@@ -1,4 +1,4 @@
-package curiouscaretaker;
+package curiouscaretaker.ui;
 
 import java.io.InputStream;
 import java.net.URL;

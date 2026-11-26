@@ -1,5 +1,6 @@
-package curiouscaretaker;
+package curiouscaretaker.ui;
 
+import curiouscaretaker.level.Level;
 import java.util.ArrayList;
 import java.util.Random;
 
