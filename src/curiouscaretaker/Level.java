@@ -54,9 +54,13 @@ public class Level {
 
     private boolean previousJ = false; // Was J held last frame? So one press = one action
     private int mistakes = 0;          // How many times something went to the wrong zone
+    private double time = 0;           // Seconds spent in this level (see addTime)
 
     public Level(String backgroundPath) {
-        background = new Image(getClass().getResource(backgroundPath).toExternalForm());
+        // Loaded at twice the size it is drawn, so it stays sharp on Retina screens (see Hud.SHARPNESS)
+        // If the background PNG is bigger than 768x432 (say 1536x864) it keeps all of its detail
+        background = new Image(getClass().getResource(backgroundPath).toExternalForm(),
+                WIDTH * Hud.SHARPNESS, HEIGHT * Hud.SHARPNESS, false, true);
     }
 
     // ---- Building the level (used by LevelBuilder) ----
@@ -92,6 +96,27 @@ public class Level {
         player.setPosition(startX, startY);
         player.setBounds(minX, maxX, minY, maxY);
         player.resetHearts(); // Every level starts with full hearts
+        time = 0;             // ...and a fresh timer
+    }
+
+    // The background picture (the level select screen shows it as a preview)
+    public Image getBackground() {
+        return background;
+    }
+
+    // ---- The timer ----
+
+    // Main calls this every frame while the game is really running (not paused, not in a dialogue)
+    // The clock stops by itself once the level is won or lost
+    public void addTime(double seconds) {
+        if (!isComplete() && !isFailed()) {
+            time += seconds;
+        }
+    }
+
+    // Seconds spent so far (this is the player's score for the level)
+    public double getTime() {
+        return time;
     }
 
     // ---- Every frame ----
