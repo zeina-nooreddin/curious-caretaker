@@ -2,12 +2,15 @@ package curiouscaretaker;
 
 import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.DropZone;
+import curiouscaretaker.entities.Hazard;
 import curiouscaretaker.entities.Item;
 import curiouscaretaker.entities.Player;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 
 /**
  *
@@ -25,7 +28,7 @@ public class Level {
     // Collision tuning (top-down 3/4 view):
     // only the player's feet collide, and only the bottom part of each object is solid,
     // so the player can walk close to things instead of bumping into empty space
-    private static final double FEET_HEIGHT = 12;     // Height of the player's feet hitbox
+    private static final double FEET_FRACTION = 0.25;     // The feet hitbox is this fraction of the body height (so it scales with the alien)
     private static final double SOLID_PART = 0.6;     // Bottom 60% of an object is solid
     private static final double SIDE_INSET = 3;       // Trim a few pixels off each side
 
@@ -36,6 +39,12 @@ public class Level {
 
     // Empty list given to Player.update, because Level now handles blocking itself
     private ArrayList<Item> noObstacles = new ArrayList<>();
+
+    // Hazards (oil spills...): stepping on one costs the player a heart
+    private ArrayList<Hazard> hazards = new ArrayList<>();
+
+    // The hazards the player is standing on right now, so each one hurts once per step-on
+    private HashSet<Hazard> touchingHazards = new HashSet<>();
 
     // Where the player appears, and the area inside the walls they can walk in
     private double startX = 0, startY = 0;
@@ -56,6 +65,11 @@ public class Level {
         objects.add(object);
     }
 
+    // Adds a hazard such as an oil spill: the player loses a heart every time they step on it
+    public void add(Hazard hazard) {
+        hazards.add(hazard);
+    }
+
     public void setPlayerStart(double x, double y) {
         startX = x;
         startY = y;
@@ -71,8 +85,13 @@ public class Level {
     // Puts the player at the start point and tells them where they may walk
     public void start(Player player) {
         this.player = player;
+
+        // Sort by bottom edge once, so overlapping furniture is drawn back-to-front
+        objects.sort(Comparator.comparingDouble(o -> o.getBounds().getMaxY()));
+
         player.setPosition(startX, startY);
         player.setBounds(minX, maxX, minY, maxY);
+        player.resetHearts(); // Every level starts with full hearts
     }
 
     // ---- Every frame ----
@@ -100,6 +119,7 @@ public class Level {
             }
         }
 
+        checkHazards(player);
         updatePrompts(player);
 
         // J was pressed this frame (not held down from before)
@@ -123,8 +143,8 @@ public class Level {
     // A thin box at the bottom of the player's body
     private Rectangle2D getFeet(Player player) {
         Rectangle2D body = player.getBodyBounds();
-        return new Rectangle2D(body.getMinX(), body.getMaxY() - FEET_HEIGHT,
-                body.getWidth(), FEET_HEIGHT);
+        return new Rectangle2D(body.getMinX(), body.getMaxY() - body.getHeight() * FEET_FRACTION,
+                body.getWidth(), body.getHeight() * FEET_FRACTION);
     }
 
     // The bottom part of an object's picture, slightly narrower than the picture
@@ -169,7 +189,12 @@ public class Level {
                 DropZone zone = (DropZone) object;
                 if (zone.isTouching(player)) {
                     if (!zone.tryDeliver(player)) {
-                        mistakes++; // Wrong zone: it stays in the player's hands
+                        // Wrong zone (or wrong medicine): the file goes back to where it started
+                        // and the player loses a heart. Every level uses this same code
+                        Item wrong = player.getHeldItem();
+                        player.clearHeldItem();
+                        wrong.returnToStart();
+                        registerMistake();
                     }
                     return;
                 }
@@ -190,14 +215,55 @@ public class Level {
         return true;
     }
 
-    // Background first, then every object in the order it was added,
-    // then the carried file (Main draws the player right after this)
+    /* Background first, then the files lying on the floor (the player always walks over them),
+    then furniture and bins split around the player by depth:
+    - objects whose bottom edge is above the player's feet are behind the player, so they are drawn first
+    - objects whose bottom edge is below the player's feet are in front, so they are drawn after the player
+    The level draws the player itself now, so Main should NOT call player.draw(gc) */
     public void draw(GraphicsContext gc) {
         gc.drawImage(background, 0, 0, WIDTH, HEIGHT);
-        for (Item object : objects) {
-            object.draw(gc);
+
+        // Hazards (oil spills...) lie flat on the floor, under everything
+        for (Hazard hazard : hazards) {
+            hazard.draw(gc);
         }
-        drawHeldItem(gc);
+
+        // Files lie flat on the floor, so they are always under everything
+        for (Item object : objects) {
+            if (object instanceof Collectable) {
+                object.draw(gc);
+            }
+        }
+
+        // Where the player's feet are (if there is no player yet, everything counts as behind)
+        double feetY = (player != null) ? player.getBodyBounds().getMaxY() : Double.MAX_VALUE;
+
+        // Furniture and bins that are behind the player
+        for (Item object : objects) {
+            if (!(object instanceof Collectable) && object.getBounds().getMaxY() <= feetY) {
+                object.draw(gc);
+            }
+        }
+
+        // The player, and the file they are carrying
+        if (player != null) {
+            player.draw(gc);
+            drawHeldItem(gc);
+        }
+
+        // Furniture and bins that are in front of the player: their top covers the player
+        for (Item object : objects) {
+            if (!(object instanceof Collectable) && object.getBounds().getMaxY() > feetY) {
+                object.draw(gc);
+            }
+        }
+
+        // The "Press J" prompts go last, so nothing can cover them
+        for (Item object : objects) {
+            if (object instanceof Collectable) {
+                ((Collectable) object).drawPrompt(gc);
+            }
+        }
     }
 
     // The file the player is carrying floats just above their head
@@ -212,6 +278,32 @@ public class Level {
         double drawX = body.getMinX() + body.getWidth() / 2 - size.getWidth() / 2;
         double drawY = body.getMinY() - size.getHeight() + 2;
         held.drawHeld(gc, drawX, drawY);
+    }
+
+    // Counts a mistake and takes a heart away
+    // This is the one place every kind of mistake goes through (wrong bin, wrong medicine, oil...)
+    public void registerMistake() {
+        mistakes++;
+        player.loseHeart();
+    }
+
+    // Each hazard hurts once every time the player steps onto it (standing still doesn't drain hearts)
+    private void checkHazards(Player player) {
+        Rectangle2D feet = getFeet(player);
+        for (Hazard hazard : hazards) {
+            boolean standingOn = hazard.collidesWith(feet);
+            if (standingOn && !touchingHazards.contains(hazard)) {
+                touchingHazards.add(hazard); // Just stepped on it
+                registerMistake();
+            } else if (!standingOn) {
+                touchingHazards.remove(hazard); // Stepped off, so it can hurt again next time
+            }
+        }
+    }
+
+    // True when the player has run out of hearts
+    public boolean isFailed() {
+        return player != null && player.isDead();
     }
 
     public int getMistakes() {

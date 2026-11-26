@@ -1,6 +1,5 @@
-
 package curiouscaretaker.entities;
- 
+
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
@@ -10,19 +9,19 @@ import javafx.scene.paint.Color;
 // Position is in level-local coordinates (0,0 = the level's top-left corner)
 
 public class Item {
-    
+
     private String id; // Stores what the item is
     private double x, y; // Stores its position inside the level
     private double width, height; // Stores the item's width and height
-    
+
     private Image sprite; // The item's image (null while we only have a placeholder)
     private Color placeholder; // PLACEHOLDER CODE: creates a colored box drawn when there is no image yet
-    
+
     private static final double REACH = 10; // How many pixels away the player can still grab it
-    
+
     private boolean pickedUp = false; // Checks if the item has been picked up
     private boolean delivered = false; // Checks if the item was dropped in a drop zone
-    
+
     // Item constructor: takes the id name, image path, and x, y coordinates
     public Item(String id, String imagePath, double x, double y) {
         this.id = id;
@@ -32,7 +31,7 @@ public class Item {
         this.width = sprite.getWidth();
         this.height = sprite.getHeight();
     }
-    
+
     // PLACEHOLDER CONSTRUCTOR FOR IF THE IMAGE IS NOT YET READY
     // Creates a colorful box instead
     public Item(String id, double x, double y, double width, double height, Color placeholder) {
@@ -44,11 +43,11 @@ public class Item {
         this.placeholder = placeholder;
     }
     // END OF PLACEHOLDER CODE
-    
+
     // Draws the item, unless the player is carrying it
     public void draw(GraphicsContext gc) {
         if (pickedUp) return;
- 
+
         if (sprite != null) {
             gc.drawImage(sprite, x, y);
         } else { // PLACEHOLDER CODE AGAIN
@@ -56,40 +55,47 @@ public class Item {
             gc.fillRect(x, y, width, height);
         }
     }
-    
+
     // Hitbox for collision checks
     public Rectangle2D getBounds() {
         return new Rectangle2D(x, y, width, height);
     }
-    
+
     // Creating a reach bound so the player can pick it up while standing next to it
     public Rectangle2D getReachBounds() {
         return new Rectangle2D(x - REACH, y - REACH, width + REACH * 2, height + REACH * 2);
     }
-    
+
     // True if the player is close enough to grab it and it is still on the ground
     public boolean isTouching(Player player) {
         return !pickedUp && player.getBodyBounds().intersects(getReachBounds());
     }
-    
+
     // Called when the player picks it up: hides it and returns the ID
     // Used so the player can store it (player.pickUp(item.pickUp()))
     public String pickUp() {
         pickedUp = true;
         return id;
     }
-    
+
     // Called by a drop zone when it accepts the item
     public void deliver() {
         delivered = true;
         pickedUp = true; // We keep it true so its hidden and un-grabbable
     }
-    
+
+    // Puts the item back on the floor where it started
+    // Used when the player puts it in the wrong zone (the position never changes, so it reappears in its original spot)
+    public void returnToStart() {
+        pickedUp = false;
+        delivered = false;
+    }
+
     // Getter & helper methods
     public String getId() { return id; }
     public double getX() { return x; }
     public double getY() { return y; }
     public boolean isPickedUp() { return pickedUp; }
     public boolean isDelivered() { return delivered; }
-    
+
 }

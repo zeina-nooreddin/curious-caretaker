@@ -7,16 +7,12 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // Something the player can pick up and carry to a DropZone
 // (cyber: data files, garden: water/waste, ward: medical supplies)
 // All the pick-up behavior is inherited from Item
 // This class adds: a small bounce so players notice it, a "J Pick up" hint,
 // and a way to draw itself above the player's head while it is being carried
+
 public class Collectable extends Item {
 
     private static final double BOUNCE_HEIGHT = 3;    // How many pixels it moves up and down
@@ -52,6 +48,8 @@ public class Collectable extends Item {
     }
 
     // Overrides Item's draw: same picture, but moved up and down a little every frame
+    // The "J Pick up" hint is NOT drawn here: Level calls drawPrompt() last,
+    // so nothing (furniture, the player) can cover it
     @Override
     public void draw(GraphicsContext gc) {
         if (isPickedUp()) {
@@ -66,14 +64,15 @@ public class Collectable extends Item {
         gc.translate(0, offset); // Shift only the drawing, the real position never changes
         super.draw(gc);          // Let Item draw the picture as usual
         gc.restore();
-
-        if (showPrompt) {
-            drawPrompt(gc);
-        }
     }
 
     // Draws a game-style hint above the item:  [J] Pick up
-    private void drawPrompt(GraphicsContext gc) {
+    // Level calls this after everything else is drawn, so it is always on top
+    public void drawPrompt(GraphicsContext gc) {
+        if (!showPrompt || isPickedUp()) {
+            return; // Nothing to show
+        }
+
         Rectangle2D bounds = getBounds();
 
         // Box size: padding + key + gap + text + padding

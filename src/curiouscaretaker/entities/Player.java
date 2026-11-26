@@ -1,27 +1,18 @@
-
 package curiouscaretaker.entities;
 
-import curiouscaretaker.InputHandler;
 import curiouscaretaker.InputHandler;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
-import java.util.ArrayList;
 import java.util.List;
 
 
-/* IMPORTANT (for Zeina): 
+/* NOTE (for Zeina):
 
-Level.java must call setBounds(double minX, double maxX, double minY, double maxY)
-(Make minY equal to the wall height, not the full level height)
-
-Can use:
-
-double levelWidth = 550;
-double levelHeight = 400; 
-ouble wallHeight = 70;
-
-In main method for level dimentions
+Level.start() already calls setBounds(minX, maxX, minY, maxY) for the player,
+using the walk area set with Level.setWalkArea(...) in LevelBuilder.
+Levels are 768 x 432 (Level.WIDTH / Level.HEIGHT), and the walk area must keep
+the player inside the walls on all four sides, not only the top.
 
 */
 
@@ -30,26 +21,42 @@ public class Player {
     // Position & speed of our player (level-local coordinates)
     private double x, y;
     private double speed = 4.0;
-    
+
     // The item the player is carrying (null = nothing)
     private Item heldItem = null;
-    
-    // Size of the player sprite - useful for setting boundaries
-    private final double SPRITE_SIZE = 64;
-    
-    // Keeping track of the transparent pixels around the alien inside each 64x64 image
+
+    // Health: every level uses these hearts (call loseHeart() for any mistake)
+    private final int MAX_HEARTS = 3;
+    private int hearts = MAX_HEARTS;
+    private int hurtFrames = 0;                 // Counts down after losing a heart, makes the alien blink
+    private final int HURT_FRAMES = 60;         // How long the blinking lasts (60 frames = about 1 second)
+
+    // How big the alien is drawn: 1.0 = the PNG at its own size, 1.3 = 30% bigger
+    private final double SCALE = 1.3;
+
+    // Size of the player sprite on screen - useful for setting boundaries
+    // It is read from the image in the constructor, so it is always correct
+    // no matter how the PNG files or SCALE change
+    private double spriteWidth, spriteHeight;
+
+    // Keeping track of the transparent pixels around the alien inside each image
     // We use this to make the boundaries more exact
-    private final double PAD_TOP = 6;
-    private final double PAD_BOTTOM = 9;
-    private final double PAD_LEFT = 17;
-    private final double PAD_RIGHT = 20;
+    // They are FRACTIONS of the image size (measured on the 64x64 frontStand sprite: 7px top, 9px bottom, 18px left, 23px right),
+    // so they stay correct when the alien is scaled
+    private final double PAD_TOP_FRAC    = 7.0 / 64;
+    private final double PAD_BOTTOM_FRAC = 9.0 / 64;
+    private final double PAD_LEFT_FRAC   = 18.0 / 64;
+    private final double PAD_RIGHT_FRAC  = 23.0 / 64;
+
+    // The same padding in pixels at the current size (worked out in the constructor)
+    private double padTop, padBottom, padLeft, padRight;
 
     // Sprites of our player
     private Image frontStand, frontWalk1, frontWalk2;
     private Image backStand, backWalk1, backWalk2;
     private Image leftStand, leftWalk1, leftWalk2;
     private Image rightStand, rightWalk1, rightWalk2;
-    
+
     private Image currentSprite; // To keep track of the current sprite
     private int walkTimer = 0; // Used to swap leg sprites once it reaches 15
     private int stepState = 1; // 1 = Left Leg, 2 = Right Leg
@@ -83,6 +90,16 @@ public class Player {
         rightWalk2 = load("rightWalk2");
 
         currentSprite = frontStand; // Default starting sprite
+
+        // The size on screen comes from the real image (all sprites must be the same size)
+        spriteWidth  = frontStand.getWidth()  * SCALE;
+        spriteHeight = frontStand.getHeight() * SCALE;
+
+        // Turn the padding fractions into pixels at this size
+        padTop    = PAD_TOP_FRAC    * spriteHeight;
+        padBottom = PAD_BOTTOM_FRAC * spriteHeight;
+        padLeft   = PAD_LEFT_FRAC   * spriteWidth;
+        padRight  = PAD_RIGHT_FRAC  * spriteWidth;
     }
 
     // Small method helper so we don't repeat the long path for every sprite
@@ -105,13 +122,13 @@ public class Player {
         this.x = x;
         this.y = y;
     }
-    
+
     // The player's hitbox, for collision checks:
     // Used for player.getBounds().intersects(item.getBounds())
     public Rectangle2D getBounds() {
-        return new Rectangle2D(x, y, SPRITE_SIZE, SPRITE_SIZE);
+        return new Rectangle2D(x, y, spriteWidth, spriteHeight);
     }
-    
+
     // Getter Methods to get x, y, and facing direction
     public double getX() { return x; }
     public double getY() { return y; }
@@ -124,25 +141,27 @@ public class Player {
         boolean isMoving = false; // By default, the player is idle
         String oldFacing = facing; // Making note of the previous direction
 
+        if (hurtFrames > 0) hurtFrames--; // The blinking after losing a heart slowly runs out
+
         // One if-statement per key: Each one checks that the next step stays inside the walkable area
         // It also checks that the player is not being blocked by an item by using the isBlocked() method
         // Then, it moves and changes the facing direction
-        if (input.wPressed && y - speed >= minY - PAD_TOP && !isBlocked(x, y - speed, items)) {
+        if (input.wPressed && y - speed >= minY - padTop && !isBlocked(x, y - speed, items)) {
             y -= speed;
             facing = "BACK";
             isMoving = true;
         }
-        if (input.sPressed && y + speed <= maxY - SPRITE_SIZE + PAD_BOTTOM && !isBlocked(x, y + speed, items)) {
+        if (input.sPressed && y + speed <= maxY - spriteHeight + padBottom && !isBlocked(x, y + speed, items)) {
             y += speed;
             facing = "FRONT";
             isMoving = true;
         }
-        if (input.aPressed && x - speed >= minX - PAD_LEFT && !isBlocked(x - speed, y, items)) {
+        if (input.aPressed && x - speed >= minX - padLeft && !isBlocked(x - speed, y, items)) {
             x -= speed;
             facing = "LEFT";
             isMoving = true;
         }
-        if (input.dPressed && x + speed <= maxX - SPRITE_SIZE + PAD_RIGHT && !isBlocked(x + speed, y, items)) {
+        if (input.dPressed && x + speed <= maxX - spriteWidth + padRight && !isBlocked(x + speed, y, items)) {
             x += speed;
             facing = "RIGHT";
             isMoving = true;
@@ -163,12 +182,20 @@ public class Player {
                 swapWalkingSprite();
                 walkTimer = 1; // Reset timer after swapping
             }
-            
+
         } else { // If the player is not moving, set idle
             walkTimer = 0;
             stepState = 1;
             setIdleSprite();
         }
+    }
+
+    // Stops the walking animation and shows the standing sprite in the direction we are facing
+    // Used while a dialogue is open, so the alien isn't frozen mid-stride
+    public void stop() {
+        walkTimer = 0;
+        stepState = 1;
+        setIdleSprite();
     }
 
     // Swaps between the left and right leg sprites while walking
@@ -194,17 +221,19 @@ public class Player {
         if (facing.equals("LEFT")) currentSprite = leftStand;
         if (facing.equals("RIGHT")) currentSprite = rightStand;
     }
-    
+
+    // The alien's actual body at its current position, without the transparent padding
     public Rectangle2D getBodyBounds() {
         return bodyAt(x, y);
     }
-    
+
+    // Builds the alien's body rectangle as if it were standing at (px, py)
     private Rectangle2D bodyAt(double px, double py) {
-        return new Rectangle2D(px + PAD_LEFT, py + PAD_TOP,
-                SPRITE_SIZE - PAD_LEFT - PAD_RIGHT,
-                SPRITE_SIZE - PAD_TOP - PAD_BOTTOM);
+        return new Rectangle2D(px + padLeft, py + padTop,
+                spriteWidth - padLeft - padRight,
+                spriteHeight - padTop - padBottom);
     }
-    
+
     // This is used to check if the path is blocked by an item - used for movement boundaries
     // It takes x,y and the items list as parameters
     // It returns true if standing at (px, py) would overlap an item that is still on the ground
@@ -217,7 +246,34 @@ public class Player {
         }
         return false;
     }
-    
+
+    // Health helper methods
+    public int getHearts() { return hearts; } // How many hearts the player has left
+    public int getMaxHearts() { return MAX_HEARTS; } // How many hearts the player starts with
+    public boolean isDead() { return hearts <= 0; } // True when every heart is gone
+
+    // Takes away one heart and makes the alien blink for a moment
+    // Any level can call this: wrong bin, wrong medicine, stepping on oil...
+    public void loseHeart() {
+        if (hearts > 0) {
+            hearts--;
+        }
+        hurtFrames = HURT_FRAMES;
+    }
+
+    // Gives back one heart (never above the maximum), for a pick-up that heals
+    public void gainHeart() {
+        if (hearts < MAX_HEARTS) {
+            hearts++;
+        }
+    }
+
+    // Full hearts again (used when a level starts)
+    public void resetHearts() {
+        hearts = MAX_HEARTS;
+        hurtFrames = 0;
+    }
+
     // Inventory helper methods
     public boolean isHolding() { return heldItem != null; } // Checks if the player is holding something
     public Item getHeldItem() { return heldItem; } // Returns held item
@@ -226,6 +282,10 @@ public class Player {
 
     // Creating a "draw" method to render our player
     public void draw(GraphicsContext gc) {
-        gc.drawImage(currentSprite, x, y);
+        // While hurt, skip drawing every few frames so the alien blinks
+        if (hurtFrames > 0 && (hurtFrames / 5) % 2 == 0) {
+            return;
+        }
+        gc.drawImage(currentSprite, x, y, spriteWidth, spriteHeight);
     }
 }
