@@ -1,4 +1,3 @@
-
 package curiouscaretaker.core;
 
 import javafx.scene.Scene;

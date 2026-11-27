@@ -10,6 +10,8 @@ import curiouscaretaker.core.SoundManager;
 import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Player;
 
+import java.util.List;
+
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Group;
@@ -31,7 +33,7 @@ public class Main extends Application {
 
     // The names shown on the level select screen, in order
     // (to add a level: add its name here and a case for it in buildLevel)
-    private final String[] LEVEL_NAMES = {"CYBER", "PLANTS", "HOSPITAL"};
+    private final String[] LEVEL_NAMES = {"CYBER", "GARDEN", "HOSPITAL"};
 
     // What the game is showing right now: the start menu, or a level being played
     private enum State { MENU, PLAYING }
@@ -60,8 +62,22 @@ public class Main extends Application {
         }
     }
 
+    // The conversation that plays when a level opens (null = this level has none yet)
+    // The text itself lives in Dialogues.java
+    private List<DialogueManager.Line> introFor(int index) {
+        switch (index) {
+            case 0:
+                return Dialogues.CYBER_INTRO;
+            // case 1: return Dialogues.GARDEN_INTRO;    (when the garden level has one)
+            // case 2: return Dialogues.HOSPITAL_INTRO;
+            default:
+                return null;
+        }
+    }
+
     // Builds a fresh level with a fresh player (full hearts, files back in place, timer at zero)
-    private void startLevel(int index) {
+    // playIntro = true opens the level's opening dialogue (false for "try again" after a game over)
+    private void startLevel(int index, boolean playIntro) {
         currentLevel = index;
         level = buildLevel(index);
         player = new Player(0, 0);
@@ -71,6 +87,12 @@ public class Main extends Application {
         dialogue.close();    // No leftover conversation from before
         sound.playLevel(index); // This level's music (keeps playing if it is a restart)
         state = State.PLAYING;
+
+        // The opening dialogue pops up as soon as the level opens
+        // The player stands still and the timer waits until the last line is closed
+        if (playIntro) {
+            dialogue.startDialogue(introFor(index)); // Does nothing if there is no intro
+        }
     }
 
     // Back to the start menu (the level is thrown away)
@@ -140,10 +162,10 @@ public class Main extends Application {
                 // The menu returns the level the player picked (or -1 if they clicked something else)
                 int picked = menu.click(x, y);
                 if (picked >= 0) {
-                    startLevel(picked);
+                    startLevel(picked, true);
                 }
             } else if (level.isFailed()) {
-                startLevel(currentLevel);       // Game over: any click tries again
+                startLevel(currentLevel, false); // Game over: any click tries again (no intro this time)
             } else if (level.isComplete()) {
                 goToMenu(true);                 // Level won: any click goes to the level select
             } else if (paused && hud.isMainMenuClicked(x, y)) {
@@ -197,14 +219,9 @@ public class Main extends Application {
                     menu.levelCompleted(currentLevel, level.getTime());
                 }
 
-                // TEMPORARY TEST: Space opens a dialogue, and then moves to the next line
-                // (delete this block when real characters start their own dialogue)
+                // Space moves a conversation on to its next line (and closes it after the last line)
                 if (!frozen && spaceJustPressed) {
-                    if (dialogue.isActive()) {
-                        dialogue.nextDialogue();
-                    } else {
-                        dialogue.startDialogue(Dialogues.CYBER_INTRO);
-                    }
+                    dialogue.nextDialogue(); // Does nothing when no conversation is open
                 }
 
                 // Moving the origin to where the level sits in the window
