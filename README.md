@@ -26,17 +26,11 @@ The game uses an extensible entity-based architecture where core interaction loo
 
 ```text
 src/curiouscaretaker/
-├── Main.java              # Game window, game loop, level switching
-├── InputHandler.java      # Keyboard input
-├── DialogueManager.java   # Dialogue box
-├── Level.java             # Level rules: collisions, pick-up/deliver, win check
-├── LevelFactory.java      # Builds each level's layout
-├── entities/
-│   ├── Player.java        # Movement, sprites, inventory
-│   ├── Item.java          # Items that can be picked up
-│   ├── GameObject.java    # Solid objects with a sprite (furniture)
-│   ├── DropZone.java      # Delivery targets (bins, plants, patients)
-│   └── Hazard.java        # Obstacles that hurt the player
+├── Main.java              # Window and game loop only
+├── core/                  # InputHandler, SoundManager
+├── level/                 # Level, LevelBuilder
+├── ui/                    # Hud, StartMenu, DialogueManager, Dialogues
+├── entities/              # Player, Item, Collectable, DropZone, Hazard
 ├── fonts/                 # Pixel font
 ├── playerSprites/         # Player animations
 ├── itemSprites/           # Pick-up item images

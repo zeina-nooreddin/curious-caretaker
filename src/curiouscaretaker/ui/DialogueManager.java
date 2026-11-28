@@ -1,4 +1,4 @@
-package curiouscaretaker;
+package curiouscaretaker.ui;
 
 import java.io.InputStream;
 import java.net.URL;
@@ -160,6 +160,11 @@ public class DialogueManager {
         }
     }
 
+    // Closes the box right away (used when the player leaves the level)
+    public void close() {
+        active = false;
+    }
+
     // True while a conversation is open
     public boolean isActive() {
         return active;
@@ -252,8 +257,8 @@ public class DialogueManager {
 
         // The "NEXT" hint in the bottom-right corner of the box
         gc.setFont(font);
-        gc.setFill(Color.rgb(168, 3, 242));
-        gc.setStroke(Color.rgb(170, 255, 136));
+        gc.setFill(Color.rgb(170, 255, 136));
+        gc.setStroke(Color.rgb(168, 3, 242));
         gc.setLineWidth(1.5);
 
         gc.strokeText("NEXT >", BOX_X + BOX_WIDTH - 95, BOX_Y + BOX_HEIGHT - 12);

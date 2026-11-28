@@ -1,6 +1,16 @@
 package curiouscaretaker;
 
+import curiouscaretaker.ui.Dialogues;
+import curiouscaretaker.ui.DialogueManager;
+import curiouscaretaker.ui.Hud;
+import curiouscaretaker.ui.StartMenu;
+import curiouscaretaker.level.LevelBuilder;
+import curiouscaretaker.level.Level;
+import curiouscaretaker.core.SoundManager;
+import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Player;
+
+import java.util.List;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
@@ -8,6 +18,7 @@ import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
@@ -17,20 +28,84 @@ public class Main extends Application {
     private final int WIDTH = 800;
     private final int HEIGHT = 640;
 
-    // Space kept free above the level for the hearts and the MENU button
+    // Space kept free above the level for the hearts, the timer and the MENU button
     private final double LEVEL_TOP = 64;
+
+    // The names shown on the level select screen, in order
+    // (to add a level: add its name here and a case for it in buildLevel)
+    private final String[] LEVEL_NAMES = {"CYBER", "GARDEN", "HOSPITAL"};
+
+    // What the game is showing right now: the start menu, or a level being played
+    private enum State { MENU, PLAYING }
+    private State state = State.MENU;
 
     // These are fields (not local variables) so the level can be rebuilt to restart it
     private Level level;
     private Player player;
+    private int currentLevel = 0;          // Which level is being played (0 = the first)
     private boolean paused = false;
+    private boolean resultSaved = false;   // So a win is only saved to the menu once
 
-    // Builds a fresh level with a fresh player (full hearts, files back in place)
-    private void startLevel() {
-        level = LevelBuilder.buildCyber();
+    private StartMenu menu;
+    private DialogueManager dialogue;
+    private SoundManager sound = new SoundManager(); // Background music
+
+    // Makes the level with this number. Returns null for levels that are not made yet
+    private Level buildLevel(int index) {
+        switch (index) {
+            case 0:
+                return LevelBuilder.buildCyber();
+            // case 1: return LevelBuilder.buildPlants();    (when the plants level exists)
+            // case 2: return LevelBuilder.buildHospital();  (when the hospital level exists)
+            default:
+                return null;
+        }
+    }
+
+    // The conversation that plays when a level opens (null = this level has none yet)
+    // The text itself lives in Dialogues.java
+    private List<DialogueManager.Line> introFor(int index) {
+        switch (index) {
+            case 0:
+                return Dialogues.CYBER_INTRO;
+            // case 1: return Dialogues.GARDEN_INTRO;    (when the garden level has one)
+            // case 2: return Dialogues.HOSPITAL_INTRO;
+            default:
+                return null;
+        }
+    }
+
+    // Builds a fresh level with a fresh player (full hearts, files back in place, timer at zero)
+    // playIntro = true opens the level's opening dialogue (false for "try again" after a game over)
+    private void startLevel(int index, boolean playIntro) {
+        currentLevel = index;
+        level = buildLevel(index);
         player = new Player(0, 0);
         level.start(player); // puts the player at the level's start point
         paused = false;
+        resultSaved = false;
+        dialogue.close();    // No leftover conversation from before
+        sound.playLevel(index); // This level's music (keeps playing if it is a restart)
+        state = State.PLAYING;
+
+        // The opening dialogue pops up as soon as the level opens
+        // The player stands still and the timer waits until the last line is closed
+        if (playIntro) {
+            dialogue.startDialogue(introFor(index)); // Does nothing if there is no intro
+        }
+    }
+
+    // Back to the start menu (the level is thrown away)
+    private void goToMenu(boolean showLevels) {
+        state = State.MENU;
+        paused = false;
+        dialogue.close();
+        sound.playMenu();
+        if (showLevels) {
+            menu.showLevels();
+        } else {
+            menu.show();
+        }
     }
 
     @Override
@@ -46,10 +121,21 @@ public class Main extends Application {
         InputHandler input = new InputHandler(scene);
 
         // The dialogue box places itself along the bottom of the window
-        DialogueManager dialogue = new DialogueManager(WIDTH, HEIGHT);
+        // (made before the menu, because it also loads the pixel font the menu uses)
+        dialogue = new DialogueManager(WIDTH, HEIGHT);
 
-        // The hearts and the MENU button along the top of the window
+        // The hearts, the timer and the MENU button along the top of the window
         Hud hud = new Hud(WIDTH, HEIGHT, LEVEL_TOP);
+
+        // The start menu needs a preview picture for each level: the level's own background
+        Image[] previews = new Image[LEVEL_NAMES.length];
+        for (int i = 0; i < LEVEL_NAMES.length; i++) {
+            Level preview = buildLevel(i);
+            if (preview != null) {
+                previews[i] = preview.getBackground();
+            }
+        }
+        menu = new StartMenu(WIDTH, HEIGHT, LEVEL_NAMES, previews);
 
         // Creating our canvas so that we can use GraphicsContext to render our images
         Canvas canvas = new Canvas(WIDTH, HEIGHT);
@@ -61,17 +147,35 @@ public class Main extends Application {
         double levelX = (WIDTH - Level.WIDTH) / 2.0;
         double levelY = LEVEL_TOP;
 
-        startLevel();
+        // The mouse moving makes the buttons grow when it is over them
+        scene.setOnMouseMoved(event -> {
+            menu.mouseMoved(event.getX(), event.getY());
+            hud.mouseMoved(event.getX(), event.getY());
+        });
 
-        // Mouse clicks: after a game over any click restarts, otherwise MENU pauses / resumes
-        // (the MENU button only pauses for now, the real menu screen can replace this later)
+        // Mouse clicks
         scene.setOnMouseClicked(event -> {
-            if (level.isFailed()) {
-                startLevel();
-            } else if (hud.isMenuClicked(event.getX(), event.getY())) {
-                paused = !paused;
+            double x = event.getX();
+            double y = event.getY();
+
+            if (state == State.MENU) {
+                // The menu returns the level the player picked (or -1 if they clicked something else)
+                int picked = menu.click(x, y);
+                if (picked >= 0) {
+                    startLevel(picked, true);
+                }
+            } else if (level.isFailed()) {
+                startLevel(currentLevel, false); // Game over: any click tries again (no intro this time)
+            } else if (level.isComplete()) {
+                goToMenu(true);                 // Level won: any click goes to the level select
+            } else if (paused && hud.isMainMenuClicked(x, y)) {
+                goToMenu(false);
+            } else if (hud.isMenuClicked(x, y)) {
+                paused = !paused;               // MENU pauses / resumes
             }
         });
+
+        sound.playMenu(); // The game opens on the start menu, so its music starts now
 
         // To start a conversation for real, call (for example when the level starts):
         // dialogue.startDialogue(Dialogues.CYBER_INTRO);
@@ -80,27 +184,45 @@ public class Main extends Application {
         AnimationTimer gameLoop = new AnimationTimer() {
 
             private boolean previousSpace = false; // So one tap of Space = one line
+            private long lastNanos = 0;            // When the last frame happened (for the timer)
 
             @Override
             public void handle(long currentNanoTime) {
 
-                // The game is frozen while paused or after a game over
-                boolean frozen = paused || level.isFailed();
+                // Seconds since the last frame (capped, so a long freeze doesn't add a huge jump to the timer)
+                double seconds = (lastNanos == 0) ? 0 : Math.min((currentNanoTime - lastNanos) / 1e9, 0.1);
+                lastNanos = currentNanoTime;
 
-                // TEMPORARY TEST: Space opens a dialogue, and then moves to the next line
-                // (delete this block when real characters start their own dialogue)
-                if (!frozen && input.spacePressed && !previousSpace) {
-                    if (dialogue.isActive()) {
-                        dialogue.nextDialogue();
-                    } else {
-                        dialogue.startDialogue(Dialogues.CYBER_INTRO);
-                    }
-                }
+                boolean spaceJustPressed = input.spacePressed && !previousSpace;
                 previousSpace = input.spacePressed;
 
                 // Clearing the whole window in normal window coordinates
                 gc.setFill(Color.BLACK);
                 gc.fillRect(0, 0, WIDTH, HEIGHT);
+
+                // The music gets quieter while the game is paused
+                sound.setQuiet(state == State.PLAYING && paused);
+
+                // In the menu there is no level at all: just draw the menu
+                if (state == State.MENU) {
+                    menu.draw(gc);
+                    return;
+                }
+
+                // The game is frozen while paused, after a game over, or after winning
+                boolean complete = level.isComplete();
+                boolean frozen = paused || level.isFailed() || complete;
+
+                // The first frame of a win: tell the menu the time (it unlocks the next level)
+                if (complete && !resultSaved) {
+                    resultSaved = true;
+                    menu.levelCompleted(currentLevel, level.getTime());
+                }
+
+                // Space moves a conversation on to its next line (and closes it after the last line)
+                if (!frozen && spaceJustPressed) {
+                    dialogue.nextDialogue(); // Does nothing when no conversation is open
+                }
 
                 // Moving the origin to where the level sits in the window
                 gc.save();
@@ -109,9 +231,10 @@ public class Main extends Application {
                 if (frozen) {
                     // Nothing moves
                 } else if (dialogue.isActive()) {
-                    player.stop();                 // Stand still while someone is talking
+                    player.stop();                 // Stand still while someone is talking (the timer waits too)
                 } else {
                     level.update(player, input);   // Movement, pick-ups, deliveries and hazards
+                    level.addTime(seconds);        // The timer only runs while the game is really being played
                 }
 
                 level.draw(gc); // Draws the level AND the player, sorted by depth
@@ -120,13 +243,16 @@ public class Main extends Application {
                 gc.restore();
 
                 // Everything below is drawn in window coordinates, so it comes after restore
-                hud.draw(gc, player);
+                hud.draw(gc, player, level.getTime());
                 dialogue.draw(gc);
 
                 if (level.isFailed()) {
                     hud.drawMessage(gc, "GAME OVER", "Click anywhere to try again");
+                } else if (complete) {
+                    hud.drawMessage(gc, "LEVEL COMPLETE", "Time " + Hud.formatTime(level.getTime()) + " - click to continue");
                 } else if (paused) {
                     hud.drawMessage(gc, "PAUSED", "Click MENU to resume");
+                    hud.drawMainMenuButton(gc);
                     hud.drawMenuButton(gc); // Drawn again on top of the dark layer, so MENU keeps its normal colour
                 }
             }
@@ -135,6 +261,12 @@ public class Main extends Application {
         // Starting the game loop and showing the stage
         gameLoop.start();
         primaryStage.show();
+    }
+
+    // JavaFX calls this when the window closes
+    @Override
+    public void stop() {
+        sound.stopAll();
     }
 
     public static void main(String[] args) {

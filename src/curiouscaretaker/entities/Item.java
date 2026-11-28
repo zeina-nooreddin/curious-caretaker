@@ -1,5 +1,6 @@
 package curiouscaretaker.entities;
 
+import curiouscaretaker.ui.Hud;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
@@ -32,6 +33,23 @@ public class Item {
         this.height = sprite.getHeight();
     }
 
+    // Same, but you choose how wide the item is DRAWN (the height follows the picture's shape)
+    // Use this with a big, detailed PNG: it is loaded at twice the size it is drawn,
+    // so it stays sharp on Retina screens (see Hud.SHARPNESS)
+    public Item(String id, String imagePath, double x, double y, double displayWidth) {
+        this.id = id;
+        this.x = x;
+        this.y = y;
+
+        String url = getClass().getResource(imagePath).toExternalForm();
+        Image original = new Image(url); // Only used to learn the picture's shape
+        this.width = displayWidth;
+        this.height = displayWidth * original.getHeight() / original.getWidth();
+
+        // Smoothing on (the last "true"), because we shrink a big picture down
+        this.sprite = new Image(url, width * Hud.SHARPNESS, height * Hud.SHARPNESS, false, true);
+    }
+
     // PLACEHOLDER CONSTRUCTOR FOR IF THE IMAGE IS NOT YET READY
     // Creates a colorful box instead
     public Item(String id, double x, double y, double width, double height, Color placeholder) {
@@ -49,7 +67,7 @@ public class Item {
         if (pickedUp) return;
 
         if (sprite != null) {
-            gc.drawImage(sprite, x, y);
+            gc.drawImage(sprite, x, y, width, height); // Drawn at width x height (the picture's own size unless chosen)
         } else { // PLACEHOLDER CODE AGAIN
             gc.setFill(placeholder);
             gc.fillRect(x, y, width, height);
@@ -90,6 +108,9 @@ public class Item {
         pickedUp = false;
         delivered = false;
     }
+
+    // The item's picture (Collectable uses it to draw the file above the player's head)
+    public Image getSprite() { return sprite; }
 
     // Getter & helper methods
     public String getId() { return id; }

@@ -12,7 +12,6 @@ import javafx.scene.text.TextAlignment;
 // All the pick-up behavior is inherited from Item
 // This class adds: a small bounce so players notice it, a "J Pick up" hint,
 // and a way to draw itself above the player's head while it is being carried
-
 public class Collectable extends Item {
 
     private static final double BOUNCE_HEIGHT = 3;    // How many pixels it moves up and down
@@ -28,18 +27,20 @@ public class Collectable extends Item {
     private int bounceTimer = 0;        // Counts frames, used to calculate the bounce
     private boolean showPrompt = false; // True when the player can pick it up right now
 
-    // Our own copy of the picture: Item hides its picture once picked up,
-    // so we use this one to draw the file above the player's head
-    private Image heldSprite;
-
     public Collectable(String id, String imagePath, double x, double y) {
         super(id, imagePath, x, y); // Item's constructor does all the work
-        heldSprite = new Image(getClass().getResource(imagePath).toExternalForm());
+    }
+
+    // Same, but you choose how wide the picture is drawn (use this with a big, detailed PNG)
+    public Collectable(String id, String imagePath, double x, double y, double displayWidth) {
+        super(id, imagePath, x, y, displayWidth);
     }
 
     // Draws the file at any position (used by Level while the player carries it)
     public void drawHeld(GraphicsContext gc, double drawX, double drawY) {
-        gc.drawImage(heldSprite, drawX, drawY);
+        // Item hides its picture once it is picked up, so we draw the same picture ourselves here
+        Rectangle2D size = getBounds();
+        gc.drawImage(getSprite(), drawX, drawY, size.getWidth(), size.getHeight());
     }
 
     // Level turns the pick-up hint on and off
