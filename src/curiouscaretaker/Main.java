@@ -81,7 +81,8 @@ public class Main extends Application {
         switch (index) {
             case 0:
                 return LevelBuilder.buildCyber();
-            // case 1: return LevelBuilder.buildPlants();    (when the plants level exists)
+            case 1:
+                return LevelBuilder.buildGarden();
             // case 2: return LevelBuilder.buildHospital();  (when the hospital level exists)
             default:
                 return null;
