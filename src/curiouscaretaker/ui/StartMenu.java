@@ -1,28 +1,34 @@
 package curiouscaretaker.ui;
 
+import curiouscaretaker.core.PlayerData;
 import curiouscaretaker.level.Level;
-import java.util.ArrayList;
+
+import java.util.List;
 import java.util.Random;
 
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.VPos;
+import javafx.scene.Group;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
-// The start menu: the logo and buttons, the level select screen, the scoreboard and the history
+// The start menu: the login screen, the logo and buttons, the level select screen, the scoreboard and the history
 // Everything here is in WINDOW coordinates, and Main draws it instead of the level while the menu is open
 //
-// Screens:  MAIN (logo + buttons)  ->  LEVELS (pick a level)
-//                                  ->  SCORES (best time of every level)
-//                                  ->  HISTORY (every run, newest first)
+// Screens:  LOGIN (the game opens here)  ->  MAIN (logo + buttons)  ->  LEVELS (pick a level)
+//                                                                   ->  SCORES (best time of every level)
+//                                                                   ->  HISTORY (every run, newest first)
+// LOG OUT (top right of MAIN) goes back to LOGIN
 public class StartMenu {
 
-    private enum Screen { MAIN, LEVELS, SCORES, HISTORY }
+    private enum Screen { LOGIN, MAIN, LEVELS, SCORES, HISTORY }
 
     // ---- Sizes (change these numbers to adjust the layout) ----
     private static final double LOGO_WIDTH = 520;     // How wide the logo is drawn (the height follows)
@@ -37,9 +43,23 @@ public class StartMenu {
     // BACK and MAIN MENU are drawn at this scale (smaller than the four big buttons)
     public static final double SMALL_BUTTON_SCALE = 0.20;
 
+    // The login screen: two text boxes (real JavaFX controls, drawn on top of the canvas)
+    // and the LOG IN / SIGN UP picture buttons (drawn on the canvas like all the other buttons)
+    private static final double FIELD_WIDTH = 300;
+    private static final double FIELD_HEIGHT = 38;
+    private static final double LOGIN_BUTTON_SCALE = 0.25; // Size of LOG IN and SIGN UP compared to their PNGs
+    private static final double LOGIN_BUTTON_GAP = 20;     // Space between the two
+
+    // Style of the text boxes (CSS written as text), in the same colours as the rest of the game
+    private static final String FIELD_STYLE = "-fx-background-color: #2d2d37; -fx-text-fill: #aaff88; "
+            + "-fx-prompt-text-fill: #787887; -fx-border-color: #aaff88; -fx-border-width: 2; "
+            + "-fx-font-family: 'Press Start 2P'; -fx-font-size: 12px;";
+
+    private static final String SECRET_NAME = "???"; // The level with this name is the secret one
+
     private static final double CARD_WIDTH = 230;     // One level card on the level select screen
     private static final double CARD_GAP = 20;        // Space between cards
-    private static final double CARD_TOP = 150;       // Where the cards start from the top of the window
+    private static final double CARD_TOP = 110;       // Where the cards start from the top of the window
     // The preview keeps the shape of the level background (768 x 432)
     private static final double PREVIEW_HEIGHT = CARD_WIDTH * Level.HEIGHT / Level.WIDTH;
     private static final double CARD_HEIGHT = PREVIEW_HEIGHT + 60; // Preview + name + best time
@@ -58,15 +78,20 @@ public class StartMenu {
     private final Image logo;
     private final double logoHeight; // How tall the logo is drawn
 
-    private Screen screen = Screen.MAIN;
+    private Screen screen = Screen.LOGIN; // The game opens on the login screen
     private double mouseX = -1, mouseY = -1; // Where the mouse is, so buttons can light up
 
-    // ---- Progress ----
-    // For now this only lives while the game is open.
-    // Later it should be loaded from / saved to a file for each logged-in player
-    private int unlockedLevels = 1;                        // Level 1 is open, the rest wait to be won
-    private final double[] bestTimes;                      // Best time of each level in seconds (-1 = none yet)
-    private final ArrayList<String> history = new ArrayList<>(); // Every finished run, newest first
+    // ---- Players and progress ----
+    // Accounts, scores, history and which levels are open all come from this object, which reads and saves them in files
+    private final PlayerData data;
+
+    // ---- Login screen ----
+    private final TextField userField = new TextField();
+    private final PasswordField passField = new PasswordField(); // Shows dots instead of the letters
+    private final PictureButton loginButton, signUpButton;
+    private final double fieldX, userY, passY, buttonsY; // Where the boxes and buttons sit (the canvas writes the labels next to them)
+    private String message = "";                           // The red error text under the buttons
+    private final Rectangle2D logOutArea;                  // The LOG OUT link on the main screen
 
     // Where the buttons are (for drawing and for clicking)
     private final PictureButton startButton, scoresButton, historyButton, exitButton, backButton;
@@ -77,16 +102,14 @@ public class StartMenu {
     private final double[] starAlpha = new double[70];
 
     // Takes the window size, the level names, and one preview picture per level (null if not built yet)
-    public StartMenu(double windowWidth, double windowHeight, String[] levelNames, Image[] previews) {
+    // root is where the login text boxes are added (add the canvas to root BEFORE making the menu,
+    // or the canvas would be on top of the text boxes and cover them)
+    public StartMenu(Group root, double windowWidth, double windowHeight, String[] levelNames, Image[] previews, PlayerData data) {
         this.windowWidth = windowWidth;
         this.windowHeight = windowHeight;
         this.levelNames = levelNames;
         this.previews = previews;
-
-        bestTimes = new double[levelNames.length];
-        for (int i = 0; i < bestTimes.length; i++) {
-            bestTimes[i] = -1;
-        }
+        this.data = data;
 
         // Load the logo once at its real size only to learn its shape, then again at the wanted size
         Image original = new Image(Hud.findImage("logo.png"));
@@ -120,6 +143,84 @@ public class StartMenu {
             starY[i] = random.nextDouble() * windowHeight;
             starAlpha[i] = 0.2 + random.nextDouble() * 0.6;
         }
+
+        // The LOG OUT link: a clickable rectangle in the top right corner of the main screen
+        logOutArea = new Rectangle2D(windowWidth - 130, 12, 114, 26);
+
+        // ---- The login controls ----
+        // Under the logo: username box, password box, then the two buttons side by side
+        fieldX = (windowWidth - FIELD_WIDTH) / 2;
+        userY = LOGO_Y + logoHeight + 50;
+        passY = userY + 70;
+        buttonsY = passY + FIELD_HEIGHT + 24;
+
+        userField.setPromptText("NAME");
+        passField.setPromptText("PASSWORD");
+        for (TextField field : new TextField[] {userField, passField}) {
+            field.setStyle(FIELD_STYLE);
+            field.setPrefSize(FIELD_WIDTH, FIELD_HEIGHT);
+        }
+        userField.setLayoutX(fieldX);
+        userField.setLayoutY(userY);
+        passField.setLayoutX(fieldX);
+        passField.setLayoutY(passY);
+
+        // The two buttons side by side, the pair centred
+        loginButton = PictureButton.withScale("loginButton.png", LOGIN_BUTTON_SCALE);
+        signUpButton = PictureButton.withScale("signUpButton.png", LOGIN_BUTTON_SCALE);
+        double buttonsX = (windowWidth - (loginButton.getWidth() + LOGIN_BUTTON_GAP + signUpButton.getWidth())) / 2;
+        loginButton.setPosition(buttonsX, buttonsY);
+        signUpButton.setPosition(buttonsX + loginButton.getWidth() + LOGIN_BUTTON_GAP, buttonsY);
+
+        // Enter in the name box jumps to the password box. Enter in the password box logs in
+        userField.setOnAction(event -> passField.requestFocus());
+        passField.setOnAction(event -> logIn());
+
+        root.getChildren().addAll(userField, passField);
+        showLoginControls(true);
+    }
+
+    // Shows or hides the two login text boxes (they are only wanted on the login screen)
+    // Disabled too, so a hidden box can't keep the keyboard
+    private void showLoginControls(boolean shown) {
+        for (javafx.scene.Node control : new javafx.scene.Node[] {userField, passField}) {
+            control.setVisible(shown);
+            control.setDisable(!shown);
+        }
+    }
+
+    // ---- Logging in and out ----
+
+    // LOG IN button (or Enter in the password box)
+    private void logIn() {
+        finishLogin(data.login(userField.getText(), passField.getText()));
+    }
+
+    // SIGN UP button: makes a new account with what is typed in the boxes
+    private void signUp() {
+        finishLogin(data.register(userField.getText(), passField.getText()));
+    }
+
+    // PlayerData answers null if it worked, or the sentence to show if it did not
+    private void finishLogin(String error) {
+        if (error != null) {
+            message = error;
+            return;
+        }
+        message = "";
+        userField.clear();
+        passField.clear(); // Never keep the password in the box
+        showLoginControls(false);
+        screen = Screen.MAIN;
+    }
+
+    // LOG OUT link: forgets the player and goes back to the login screen
+    private void logOut() {
+        data.logout();
+        message = "";
+        showLoginControls(true);
+        screen = Screen.LOGIN;
+        userField.requestFocus();
     }
 
     // ---- Called by Main ----
@@ -140,21 +241,27 @@ public class StartMenu {
         mouseY = y;
     }
 
-    // Main tells us a level was won: save the time, and open the next level
+    // Main tells us a level was won: the time is saved in the file (and the next level opens)
     public void levelCompleted(int levelIndex, double seconds) {
-        if (bestTimes[levelIndex] < 0 || seconds < bestTimes[levelIndex]) {
-            bestTimes[levelIndex] = seconds;
-        }
-        unlockedLevels = Math.max(unlockedLevels, Math.min(levelIndex + 2, levelNames.length));
-        history.add(0, levelNames[levelIndex] + "  " + Hud.formatTime(seconds));
+        data.addRun(levelIndex, seconds);
     }
 
     // Handles a mouse click at (x, y)
     // Returns the number of the level the player picked (0 = first level), or -1 if no level was picked
     public int click(double x, double y) {
         switch (screen) {
+            case LOGIN:
+                if (loginButton.contains(x, y)) {
+                    logIn();
+                } else if (signUpButton.contains(x, y)) {
+                    signUp();
+                }
+                break;
+
             case MAIN:
-                if (startButton.contains(x, y)) {
+                if (logOutArea.contains(x, y)) {
+                    logOut();
+                } else if (startButton.contains(x, y)) {
                     screen = Screen.LEVELS;
                 } else if (scoresButton.contains(x, y)) {
                     screen = Screen.SCORES;
@@ -171,7 +278,7 @@ public class StartMenu {
                 }
                 for (int i = 0; i < levelNames.length; i++) {
                     if (isUnlocked(i) && cardArea(i).contains(x, y)) {
-                        return i; // Main starts this level
+                        return i; // Main starts this level (and does nothing if it is not built yet)
                     }
                 }
                 break;
@@ -187,15 +294,31 @@ public class StartMenu {
 
     // ---- Locked or open ----
 
-    // The level exists (has a preview picture)
+    // The level has a preview picture (a card without one says COMING SOON)
     private boolean isAvailable(int i) {
         return previews[i] != null;
     }
 
-    // The level exists AND the player has won the one before it
-    private boolean isUnlocked(int i) {
-        return isAvailable(i) && i < unlockedLevels;
+    // The secret level is the one named "???" in Main's LEVEL_NAMES. It sits alone in a second row
+    private boolean isSecret(int i) {
+        return levelNames[i].equals(SECRET_NAME);
     }
+
+    // A normal level opens when the player has won the one before it
+    // The secret level opens only when EVERY other level has been won (its best time is not -1)
+    private boolean isUnlocked(int i) {
+        if (isSecret(i)) {
+            for (int other = 0; other < levelNames.length; other++) {
+                if (!isSecret(other) && data.getBestTime(other) < 0) {
+                    return false; // Some level is still not won
+                }
+            }
+            return true;
+        }
+        return i < data.getUnlockedLevels(levelNames.length);
+    }
+
+
 
     // ---- Drawing ----
 
@@ -211,6 +334,9 @@ public class StartMenu {
         }
 
         switch (screen) {
+            case LOGIN:
+                drawLogin(gc);
+                break;
             case MAIN:
                 drawMain(gc);
                 break;
@@ -228,8 +354,33 @@ public class StartMenu {
         gc.restore();
     }
 
+    // The logo, the words next to the text boxes, and the error message
+    // (the two text boxes are JavaFX controls, drawn by JavaFX on top of the canvas)
+    private void drawLogin(GraphicsContext gc) {
+        gc.drawImage(logo, (windowWidth - LOGO_WIDTH) / 2, LOGO_Y, LOGO_WIDTH, logoHeight);
+
+        drawText(gc, "NAME", fieldX, userY - 12, 10, GREEN, TextAlignment.LEFT);
+        drawText(gc, "PASSWORD", fieldX, passY - 12, 10, GREEN, TextAlignment.LEFT);
+
+        double textY = buttonsY + loginButton.getHeight() + 34;
+        if (!message.isEmpty()) {
+            drawText(gc, message, windowWidth / 2, textY, 10, Color.rgb(255, 110, 110), TextAlignment.CENTER);
+        }
+        drawText(gc, "NEW HERE? TYPE A NAME AND PASSWORD, THEN PRESS SIGN UP", windowWidth / 2, textY + 34, 8,
+                GREY, TextAlignment.CENTER);
+
+        drawPictureButton(gc, loginButton);
+        drawPictureButton(gc, signUpButton);
+    }
+
     private void drawMain(GraphicsContext gc) {
         gc.drawImage(logo, (windowWidth - LOGO_WIDTH) / 2, LOGO_Y, LOGO_WIDTH, logoHeight);
+
+        // Who is playing (top left) and the LOG OUT link (top right, white while the mouse is over it)
+        drawText(gc, "PLAYER: " + data.getCurrentUser(), 16, logOutArea.getMinY() + logOutArea.getHeight() / 2, 10,
+                GREEN, TextAlignment.LEFT);
+        drawText(gc, "LOG OUT", windowWidth - 16, logOutArea.getMinY() + logOutArea.getHeight() / 2, 10,
+                logOutArea.contains(mouseX, mouseY) ? Color.WHITE : GREY, TextAlignment.RIGHT);
 
         drawPictureButton(gc, startButton);
         drawPictureButton(gc, scoresButton);
@@ -238,7 +389,7 @@ public class StartMenu {
     }
 
     private void drawLevels(GraphicsContext gc) {
-        drawTitle(gc, "SELECT LEVEL", 80);
+        drawTitle(gc, "SELECT LEVEL", 64);
 
         for (int i = 0; i < levelNames.length; i++) {
             drawCard(gc, i);
@@ -248,20 +399,33 @@ public class StartMenu {
     }
 
     // Where the card of level i is (including its frame)
+    // The normal levels sit in one row. The secret level is centred in a second row, under the middle one
     private Rectangle2D cardArea(int i) {
-        double total = levelNames.length * CARD_WIDTH + (levelNames.length - 1) * CARD_GAP;
-        double firstX = (windowWidth - total) / 2;
-        double x = firstX + i * (CARD_WIDTH + CARD_GAP);
-        return new Rectangle2D(x - 4, CARD_TOP - 4, CARD_WIDTH + 8, CARD_HEIGHT);
+        int inFirstRow = 0; // How many normal levels share the first row
+        for (int j = 0; j < levelNames.length; j++) {
+            if (!isSecret(j)) {
+                inFirstRow++;
+            }
+        }
+        double top = CARD_TOP;
+        double x;
+        if (isSecret(i)) {
+            top += CARD_HEIGHT + CARD_GAP;
+            x = (windowWidth - CARD_WIDTH) / 2;
+        } else {
+            double total = inFirstRow * CARD_WIDTH + (inFirstRow - 1) * CARD_GAP;
+            x = (windowWidth - total) / 2 + i * (CARD_WIDTH + CARD_GAP);
+        }
+        return new Rectangle2D(x - 4, top - 4, CARD_WIDTH + 8, CARD_HEIGHT);
     }
 
     // One level: the preview picture, a padlock if it is locked, the name and the best time
     private void drawCard(GraphicsContext gc, int i) {
         Rectangle2D area = cardArea(i);
         double x = area.getMinX() + 4;
-        double y = CARD_TOP;
+        double y = area.getMinY() + 4;
         boolean unlocked = isUnlocked(i);
-        boolean hovered = unlocked && area.contains(mouseX, mouseY);
+        boolean hovered = unlocked && area.contains(mouseX, mouseY); // White frame under the mouse
 
         // Frame
         gc.setFill(PANEL);
@@ -279,19 +443,22 @@ public class StartMenu {
             drawText(gc, "COMING SOON", x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT / 2, 10, GREY, TextAlignment.CENTER);
         }
 
-        // Dark layer and padlock over a level that exists but is not won yet
-        if (isAvailable(i) && !unlocked) {
+        // Dark layer and padlock over a level that is not unlocked yet
+        // (the secret level always shows its padlock, even though it is not built yet)
+        if (!unlocked && (isAvailable(i) || isSecret(i))) {
             gc.setFill(Color.rgb(0, 0, 0, 0.7));
             gc.fillRect(x, y, CARD_WIDTH, PREVIEW_HEIGHT);
             drawPadlock(gc, x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT / 2 + 6);
-            drawText(gc, "LOCKED", x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT - 14, 8, Color.rgb(200, 200, 210), TextAlignment.CENTER);
+            String hint = isSecret(i) ? "FINISH ALL LEVELS" : "LOCKED";
+            drawText(gc, hint, x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT - 14, 8, Color.rgb(200, 200, 210), TextAlignment.CENTER);
         }
 
         // Name and best time under the picture
         drawText(gc, levelNames[i], x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT + 20, 12,
                 unlocked ? GREEN : GREY, TextAlignment.CENTER);
-        if (bestTimes[i] >= 0) {
-            drawText(gc, "BEST " + Hud.formatTime(bestTimes[i]), x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT + 42, 8,
+        double best = data.getBestTime(i); // The current player's best time (-1 = none yet)
+        if (best >= 0) {
+            drawText(gc, "BEST " + Hud.formatTime(best), x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT + 42, 8,
                     Color.WHITE, TextAlignment.CENTER);
         }
     }
@@ -310,36 +477,52 @@ public class StartMenu {
         gc.fillRect(cx - 2, cy + 3, 4, 8);                           // The keyhole
     }
 
+    // The 3 fastest players of every level
     private void drawScores(GraphicsContext gc) {
-        drawTitle(gc, "SCOREBOARD", 80);
-        drawText(gc, "BEST TIME OF EVERY LEVEL", windowWidth / 2, 125, 10, Color.WHITE, TextAlignment.CENTER);
+        drawTitle(gc, "SCOREBOARD", 70);
+        drawText(gc, "FASTEST PLAYERS OF EVERY LEVEL", windowWidth / 2, 112, 10, Color.WHITE, TextAlignment.CENTER);
 
-        for (int i = 0; i < levelNames.length; i++) {
-            double y = 190 + i * 50;
-            String time = (bestTimes[i] >= 0) ? Hud.formatTime(bestTimes[i]) : "--:--.-";
-            drawText(gc, levelNames[i], 200, y, 14, GREEN, TextAlignment.LEFT);
-            drawText(gc, time, windowWidth - 200, y, 14, Color.WHITE, TextAlignment.RIGHT);
+        double y = 150;
+        for (int level = 0; level < levelNames.length; level++) {
+            drawText(gc, levelNames[level], 100, y, 12, GREEN, TextAlignment.LEFT);
+            y += 26;
+
+            List<PlayerData.Run> top = data.getTopRuns(level, 3);
+            if (top.isEmpty()) {
+                drawText(gc, "NO TIMES YET", 130, y, 10, GREY, TextAlignment.LEFT);
+                y += 26;
+            }
+            for (int i = 0; i < top.size(); i++) {
+                PlayerData.Run run = top.get(i);
+                drawText(gc, (i + 1) + ". " + run.user, 130, y, 10, Color.WHITE, TextAlignment.LEFT);
+                drawText(gc, Hud.formatTime(run.seconds), windowWidth - 100, y, 10, Color.WHITE, TextAlignment.RIGHT);
+                y += 26;
+            }
+            y += 12; // Space before the next level
         }
 
-        drawText(gc, "SCORES ARE ONLY KEPT WHILE THE GAME IS OPEN FOR NOW", windowWidth / 2, windowHeight - 120, 8,
-                GREY, TextAlignment.CENTER);
         drawPictureButton(gc, backButton);
     }
 
+    // Every run of the current player, newest first
     private void drawHistory(GraphicsContext gc) {
-        drawTitle(gc, "HISTORY", 80);
+        drawTitle(gc, "HISTORY", 70);
+        drawText(gc, "PLAYER: " + data.getCurrentUser(), windowWidth / 2, 112, 10, Color.WHITE, TextAlignment.CENTER);
 
+        List<PlayerData.Run> history = data.getHistory();
         if (history.isEmpty()) {
             drawText(gc, "NO RUNS YET", windowWidth / 2, windowHeight / 2 - 20, 14, GREY, TextAlignment.CENTER);
         } else {
             // The 10 newest runs fit on the screen
             for (int i = 0; i < history.size() && i < 10; i++) {
-                drawText(gc, history.get(i), 200, 140 + i * 32, 14, i == 0 ? Color.WHITE : GREEN, TextAlignment.LEFT);
+                PlayerData.Run run = history.get(i);
+                String level = (run.level < levelNames.length) ? levelNames[run.level] : "LEVEL " + (run.level + 1);
+                drawText(gc, level, 200, 155 + i * 30, 14, i == 0 ? Color.WHITE : GREEN, TextAlignment.LEFT);
+                drawText(gc, Hud.formatTime(run.seconds), windowWidth - 200, 155 + i * 30, 14,
+                        i == 0 ? Color.WHITE : GREEN, TextAlignment.RIGHT);
             }
         }
-
-        drawText(gc, "HISTORY IS ONLY KEPT WHILE THE GAME IS OPEN FOR NOW", windowWidth / 2, windowHeight - 120, 8,
-                GREY, TextAlignment.CENTER);
+        
         drawPictureButton(gc, backButton);
     }
 
@@ -376,7 +559,7 @@ public class StartMenu {
     // It grows a little while the mouse is over it, and shrinks back smoothly when the mouse leaves
     public static class PictureButton {
 
-        private static final double GROWTH = 0.07;  // How much bigger it gets under the mouse: 0.07 = 7% bigger
+        private static final double GROWTH = 0.10;  // How much bigger it gets under the mouse: 0.10 = 10% bigger
         private static final double SPEED = 0.2;    // How fast it grows and shrinks (higher = faster)
 
         private final Image image;

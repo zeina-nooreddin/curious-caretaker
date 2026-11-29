@@ -6,10 +6,12 @@ import curiouscaretaker.ui.Hud;
 import curiouscaretaker.ui.StartMenu;
 import curiouscaretaker.level.LevelBuilder;
 import curiouscaretaker.level.Level;
+import curiouscaretaker.core.PlayerData;
 import curiouscaretaker.core.SoundManager;
 import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Player;
 
+import java.net.URL;
 import java.util.List;
 
 import javafx.animation.AnimationTimer;
@@ -33,7 +35,8 @@ public class Main extends Application {
 
     // The names shown on the level select screen, in order
     // (to add a level: add its name here and a case for it in buildLevel)
-    private final String[] LEVEL_NAMES = {"CYBER", "GARDEN", "HOSPITAL"};
+    // The level named "???" is the secret one: it unlocks after every other level is won
+    private final String[] LEVEL_NAMES = {"CYBER", "GARDEN", "HOSPITAL", "???"};
 
     // What the game is showing right now: the start menu, or a level being played
     private enum State { MENU, PLAYING }
@@ -49,6 +52,29 @@ public class Main extends Application {
     private StartMenu menu;
     private DialogueManager dialogue;
     private SoundManager sound = new SoundManager(); // Background music
+
+    // The folder (inside levelSprites) of each level, in the same order as LEVEL_NAMES (null = no pictures yet)
+    // Only used for the menu preview of levels that are not built yet: it looks for background.png in that folder
+    private final String[] LEVEL_FOLDERS = {"cyber", "garden", "ward", null};
+
+    // The picture shown on a level's card in the menu
+    // A built level gives its own background. For a level that is not built yet we load background.png
+    // from its folder instead (null = no picture, the card says COMING SOON)
+    private Image previewFor(int index) {
+        Level built = buildLevel(index);
+        if (built != null) {
+            return built.getBackground();
+        }
+        if (LEVEL_FOLDERS[index] == null) {
+            return null;
+        }
+        URL url = Main.class.getResource("/curiouscaretaker/levelSprites/" + LEVEL_FOLDERS[index] + "/background.png");
+        if (url == null) {
+            return null; // No background.png in that folder yet
+        }
+        // Loaded SHARPNESS times bigger than the level is drawn, so it stays sharp (the height follows)
+        return new Image(url.toExternalForm(), Level.WIDTH * Hud.SHARPNESS, 0, true, true);
+    }
 
     // Makes the level with this number. Returns null for levels that are not made yet
     private Level buildLevel(int index) {
@@ -78,8 +104,12 @@ public class Main extends Application {
     // Builds a fresh level with a fresh player (full hearts, files back in place, timer at zero)
     // playIntro = true opens the level's opening dialogue (false for "try again" after a game over)
     private void startLevel(int index, boolean playIntro) {
+        Level made = buildLevel(index);
+        if (made == null) {
+            return; // This level is not built yet: clicking its card does nothing
+        }
         currentLevel = index;
-        level = buildLevel(index);
+        level = made;
         player = new Player(0, 0);
         level.start(player); // puts the player at the level's start point
         paused = false;
@@ -130,18 +160,17 @@ public class Main extends Application {
         // The start menu needs a preview picture for each level: the level's own background
         Image[] previews = new Image[LEVEL_NAMES.length];
         for (int i = 0; i < LEVEL_NAMES.length; i++) {
-            Level preview = buildLevel(i);
-            if (preview != null) {
-                previews[i] = preview.getBackground();
-            }
+            previews[i] = previewFor(i);
         }
-        menu = new StartMenu(WIDTH, HEIGHT, LEVEL_NAMES, previews);
-
         // Creating our canvas so that we can use GraphicsContext to render our images
+        // (added to root BEFORE the menu, because the menu adds its login text boxes to root and they must be on top)
         Canvas canvas = new Canvas(WIDTH, HEIGHT);
         root.getChildren().add(canvas);
 
         GraphicsContext gc = canvas.getGraphicsContext2D();
+
+        // Accounts and scores are read from (and saved to) files in the player's home folder
+        menu = new StartMenu(root, WIDTH, HEIGHT, LEVEL_NAMES, previews, new PlayerData());
 
         // Centre the 768x432 level horizontally, below the top bar
         double levelX = (WIDTH - Level.WIDTH) / 2.0;
