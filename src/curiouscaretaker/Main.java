@@ -83,7 +83,8 @@ public class Main extends Application {
                 return LevelBuilder.buildCyber();
             case 1:
                 return LevelBuilder.buildGarden();
-            // case 2: return LevelBuilder.buildHospital();  (when the hospital level exists)
+            case 2:
+                return LevelBuilder.buildWard();
             default:
                 return null;
         }

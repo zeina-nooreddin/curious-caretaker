@@ -21,7 +21,7 @@ public class SoundManager {
     // The music of each screen. The level tracks are in the SAME ORDER as LEVEL_NAMES in Main:
     // CYBER, PLANTS, HOSPITAL
     private static final String MENU_TRACK = "MenuTrack.mp3";
-    private static final String[] LEVEL_TRACKS = {"CyberTrack.mp3", "GardenTrack.mp3", "MedicTrack.mp3"};
+    private static final String[] LEVEL_TRACKS = {"CyberTrack.mp3", "GardenTrack.wav", "MedicTrack.mp3"};
 
     // How loud the music is: 0.0 = silent, 1.0 = full volume. CHANGE THIS to make the music louder or quieter
     private static final double VOLUME = 0.5;
@@ -106,7 +106,9 @@ public class SoundManager {
             if (stream == null) {
                 System.out.println("MISSING SOUND FILE: " + SOUNDS + fileName);
             } else {
-                File temp = File.createTempFile("curiouscaretaker", ".mp3");
+                // The temporary file keeps the track's own ending (.mp3 or .wav), so JavaFX knows how to read it
+                String ending = fileName.substring(fileName.lastIndexOf('.'));
+                File temp = File.createTempFile("curiouscaretaker", ending);
                 temp.deleteOnExit();
                 Files.copy(stream, temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 stream.close();

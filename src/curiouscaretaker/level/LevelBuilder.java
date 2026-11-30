@@ -6,6 +6,8 @@ import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.DropZone;
 import curiouscaretaker.entities.Hazard;
 import curiouscaretaker.entities.Item;
+import curiouscaretaker.entities.Patient;
+import curiouscaretaker.entities.Supply;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
@@ -15,6 +17,7 @@ import javafx.scene.image.Image;
 
     private static final String CYBER = "/curiouscaretaker/levelSprites/cyber/";
     private static final String GARDEN = "/curiouscaretaker/levelSprites/garden/";
+    private static final String WARD = "/curiouscaretaker/levelSprites/ward/";
 
     // Every plant in the garden sits in a box this size; its picture is drawn bottom-centred in it
     // (the wilted and bloomed pictures are slightly different sizes, so this keeps them standing on the same spot)
@@ -171,6 +174,76 @@ import javafx.scene.image.Image;
         level.add(plant(298, 318, "plantWiltedBrown", "grassBlue"));
         level.add(plant(565, 299, "plantWilted3", "flowerWhite"));
         level.add(plant(650, 298, "plantWiltedBrown", "grassBlue")); // Bottom-right corner
+
+        return level;
+    }
+
+    // ================= WARD (level 3) =================
+
+    private static final double BED_WIDTH = 115;   // How wide every bed is drawn
+    private static final double SUPPLY_SIZE = 24;  // How wide a supply is drawn over the alien's head
+
+    // Adds a piece of furniture and returns it (stations need it, so their Supply knows where it sits)
+    private static Item furniture(Level level, String name, double x, double y, double width) {
+        Item item = new Item("furniture", WARD + name + ".png", x, y, width);
+        level.add(item);
+        return item;
+    }
+
+    // A patient in a bed. need = the supply that heals them (it is also the name of its icon file)
+    // rightWall = the bed is against the right wall, so the bed and the patient are drawn the other way round
+    // callAt = how many seconds after the level starts they call for help
+    private static Patient patient(double x, double y, boolean rightWall, int number, String need, double callAt) {
+        Image bed = image(WARD + (rightWall ? "bedRight" : "bedLeft") + ".png");
+        double height = BED_WIDTH * bed.getHeight() / bed.getWidth();
+        return new Patient(x, y, BED_WIDTH, height, need, bed,
+                image(WARD + "patient" + number + "_sick.png"),
+                image(WARD + "patient" + number + "_healed.png"),
+                image(WARD + need + ".png"),
+                rightWall, callAt);
+    }
+
+    // The hospital ward: 6 patients, 6 stations, one supply each
+    // Talk to a patient, fetch what they need from its station, and bring it back before their timer runs out
+    public static Level buildWard() {
+        WardLevel level = new WardLevel(WARD + "background.png");
+        level.setWalkArea(40, 728, 35, 390);
+        level.setPlayerStart(350, 250);
+
+        // Furniture. The ones kept in a variable are also stations (they hold a supply)
+        furniture(level, "sofa", 196, 5, 118);
+        Item medicineShelf = furniture(level, "medicineShelf", 345, 2, 87);
+        Item firstAidCabinet = furniture(level, "firstAidCabinet", 443, 0, 62);
+        Item wardrobe = furniture(level, "wardrobe", 517, 0, 68);
+        furniture(level, "officeChair", 642, 123, 51);
+        Item doctorDesk = furniture(level, "doctorDesk", 227, 156, 112);
+        furniture(level, "computerConsole", 357, 164, 90);
+        furniture(level, "heartMonitor", 467, 147, 56);
+        Item supplyCart = furniture(level, "supplyCart", 178, 307, 81);
+        Item ivStand = furniture(level, "ivStand", 262, 296, 38); // Next to the cart, away from the beds
+        Item biohazardBin = furniture(level, "biohazardBin", 499, 317, 47);
+        level.setDisposalBin(biohazardBin); // Throw a supply away here to take a different one
+
+        // Supplies: ID (= icon file name), and the station they sit on
+        level.addSupply(new Supply("IV", WARD + "IV.png", ivStand, SUPPLY_SIZE));
+        level.addSupply(new Supply("medicine", WARD + "medicine.png", medicineShelf, SUPPLY_SIZE));
+        level.addSupply(new Supply("ointment", WARD + "ointment.png", firstAidCabinet, SUPPLY_SIZE));
+        level.addSupply(new Supply("icePack", WARD + "icePack.png", wardrobe, SUPPLY_SIZE));
+        level.addSupply(new Supply("water", WARD + "water.png", doctorDesk, SUPPLY_SIZE));
+        level.addSupply(new Supply("vaccine", WARD + "vaccine.png", supplyCart, SUPPLY_SIZE));
+
+        // Patients: x, y, right wall?, patient number (picture), what they need, when they call for help (seconds)
+        // A calling patient glows until you talk to them; then you have Patient.TREAT_SECONDS to heal them.
+        // The calls overlap,
+        // so a few patients can be waiting at once. They alternate sides, so you keep crossing the room
+        // CHANGE "what they need" to match the dialogue (it must be a supply ID above)
+        // CHANGE the call times to make the level easier (further apart) or harder (closer together)
+        level.addPatient(patient(45, 97, false, 1, "IV", 2));
+        level.addPatient(patient(609, 78, true, 4, "ointment", 10));
+        level.addPatient(patient(45, 207, false, 2, "icePack", 20));
+        level.addPatient(patient(609, 299, true, 6, "water", 30));
+        level.addPatient(patient(45, 317, false, 3, "medicine", 40));
+        level.addPatient(patient(609, 188, true, 5, "vaccine", 50));
 
         return level;
     }
