@@ -24,12 +24,26 @@ public class KeyPrompt {
 
     // Draws "[J] text" centred above the given box (level coordinates)
     public static void draw(GraphicsContext gc, String text, Rectangle2D over) {
+        double boxY = Math.max(TOP_LIMIT, over.getMinY() - boxHeight() - GAP);
+        drawAt(gc, text, over.getMinX() + over.getWidth() / 2, boxY);
+    }
+
+    // Same hint, but centred BELOW the given box
+    // (used when something else, like a speech bubble, already sits above it)
+    public static void drawBelow(GraphicsContext gc, String text, Rectangle2D under) {
+        drawAt(gc, text, under.getMinX() + under.getWidth() / 2, under.getMaxY() + GAP);
+    }
+
+    private static double boxHeight() {
+        return KEY_SIZE + PAD_Y * 2;
+    }
+
+    // Draws the hint with its top edge at boxY, centred on centerX
+    private static void drawAt(GraphicsContext gc, String text, double centerX, double boxY) {
         // Box size: padding + key + gap + text + padding
         double textWidth = text.length() * FONT_SIZE;
         double boxWidth = PAD_X + KEY_SIZE + PAD_X + textWidth + PAD_X;
-        double boxHeight = KEY_SIZE + PAD_Y * 2;
-        double boxX = over.getMinX() + over.getWidth() / 2 - boxWidth / 2;
-        double boxY = Math.max(TOP_LIMIT, over.getMinY() - boxHeight - GAP);
+        double boxX = centerX - boxWidth / 2;
 
         double keyX = boxX + PAD_X;
         double keyY = boxY + PAD_Y;
@@ -40,7 +54,7 @@ public class KeyPrompt {
 
         // Dark see-through rounded box
         gc.setFill(Color.rgb(0, 0, 0, 0.7));
-        gc.fillRoundRect(boxX, boxY, boxWidth, boxHeight, 6, 6);
+        gc.fillRoundRect(boxX, boxY, boxWidth, boxHeight(), 6, 6);
 
         // White key cap with a dark "J"
         gc.setFill(Color.WHITE);
