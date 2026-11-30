@@ -137,15 +137,15 @@ import javafx.scene.image.Image;
     }
 
     public static Level buildGarden() {
-        // The bucket the alien carries over their head (28 = how wide it is drawn)
-        Bucket bucket = new Bucket(GARDEN + "bucketEmpty.png", GARDEN + "bucketFull.png", 28);
+        // The bucket the alien carries over their head (36 = how wide it is drawn)
+        Bucket bucket = new Bucket(GARDEN + "bucketEmpty.png", GARDEN + "bucketFull.png", 36);
 
         GardenLevel level = new GardenLevel(GARDEN + "background.png", bucket);
         level.setWalkArea(40, 728, 30, 400);
-        level.setPlayerStart(330, 250);
+        level.setPlayerStart(360, 265);
 
         // The well: walk up to it with an empty bucket and press J to fill it
-        level.setWell(new Item("well", GARDEN + "well.png", 403, 0, 120));
+        level.setWell(new Item("well", GARDEN + "well.png", 393, 0, 140)); // 140 = how wide it is drawn
 
         // Barrels: plain furniture, they only block the player
         level.add(new Item("furniture", GARDEN + "barrelSkull.png", 154, 51, 44));
@@ -157,19 +157,20 @@ import javafx.scene.image.Image;
         level.add(puddle("oilSpill1", 613, 202));
         level.add(puddle("oilSpill2", 410, 325));
         level.add(puddle("sludge", 551, 79));
-        level.add(puddle("sludge", 290, 196));
+        level.add(puddle("sludge", 300, 215)); // Centre pool: kept away from the plant on its left so you can walk between them
         level.add(puddle("sludge", 103, 321));
 
         // Plants: x, y, wilted picture, bloomed picture
-        // The level is complete when all 8 have been watered
+        // The level is complete when all 9 have been watered
         level.add(plant(63, 155, "plantWilted1", "flowerPurple"));
-        level.add(plant(223, 133, "plantWilted2", "flowerWhite"));
+        level.add(plant(215, 133, "plantWilted2", "flowerWhite"));
         level.add(plant(63, 234, "plantWiltedBrown", "grassBlue"));
         level.add(plant(480, 198, "plantWilted3", "flowerPurple"));
         level.add(plant(667, 114, "plantWilted1", "mushrooms"));
         level.add(plant(214, 298, "plantWilted2", "mushrooms"));
         level.add(plant(298, 318, "plantWiltedBrown", "grassBlue"));
         level.add(plant(565, 299, "plantWilted3", "flowerWhite"));
+        level.add(plant(650, 298, "plantWiltedBrown", "grassBlue")); // Bottom-right corner
 
         return level;
     }
