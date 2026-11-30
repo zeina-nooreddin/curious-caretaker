@@ -1,8 +1,10 @@
 package curiouscaretaker.level;
 
 import curiouscaretaker.level.Level;
+import curiouscaretaker.entities.Bucket;
 import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.DropZone;
+import curiouscaretaker.entities.Hazard;
 import curiouscaretaker.entities.Item;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
@@ -12,6 +14,12 @@ import javafx.scene.image.Image;
     public class LevelBuilder {
 
     private static final String CYBER = "/curiouscaretaker/levelSprites/cyber/";
+    private static final String GARDEN = "/curiouscaretaker/levelSprites/garden/";
+
+    // Every plant in the garden sits in a box this size; its picture is drawn bottom-centred in it
+    // (the wilted and bloomed pictures are slightly different sizes, so this keeps them standing on the same spot)
+    private static final double PLANT_WIDTH = 58;
+    private static final double PLANT_HEIGHT = 64;
 
     // How wide the three folder icons are drawn in the cyber level (the height follows)
     // CHANGE THIS to make the folders bigger or smaller
@@ -92,6 +100,77 @@ import javafx.scene.image.Image;
         level.add(new Collectable("biohazard", CYBER + "CorruptedFile.png", 127, 235, FILE_WIDTH));
         level.add(new Collectable("biohazard", CYBER + "CorruptedFile.png", 236, 349, FILE_WIDTH));
         level.add(new Collectable("biohazard", CYBER + "CorruptedFile.png", 110, 150, FILE_WIDTH));
+
+        return level;
+    }
+
+    // ================= GARDEN (level 2) =================
+
+    // A plant: wilted until the player waters it, then it shows its bloomed picture
+    // It is a DropZone that accepts the bucket once, so Level counts it as complete when watered
+    // Like the bins, it's an anonymous subclass (Ch 15) that overrides draw()
+    private static DropZone plant(double x, double y, String wiltedFile, String bloomedFile) {
+        final Image wilted = image(GARDEN + wiltedFile + ".png");
+        final Image bloomed = image(GARDEN + bloomedFile + ".png");
+        return new DropZone(x, y, PLANT_WIDTH, PLANT_HEIGHT, "bucket", "Plant", 1) {
+            @Override
+            public void draw(GraphicsContext gc) {
+                Image sprite = isComplete() ? bloomed : wilted;
+                Rectangle2D b = getBounds();
+                gc.drawImage(sprite, b.getMinX() + (b.getWidth() - sprite.getWidth()) / 2,
+                        b.getMaxY() - sprite.getHeight());
+            }
+        };
+    }
+
+    // A puddle (oil or sludge): stepping in it costs a heart (Level handles that)
+    // Its hitbox is a bit smaller than the picture, so only the real puddle hurts, not the empty corners
+    private static Hazard puddle(String file, double x, double y) {
+        Image sprite = image(GARDEN + file + ".png");
+        return new Hazard(x, y, sprite.getWidth(), sprite.getHeight(), sprite) {
+            @Override
+            public Rectangle2D getBounds() {
+                return new Rectangle2D(getX() + getWidth() * 0.15, getY() + getHeight() * 0.2,
+                        getWidth() * 0.7, getHeight() * 0.6);
+            }
+        };
+    }
+
+    public static Level buildGarden() {
+        // The bucket the alien carries over their head (36 = how wide it is drawn)
+        Bucket bucket = new Bucket(GARDEN + "bucketEmpty.png", GARDEN + "bucketFull.png", 36);
+
+        GardenLevel level = new GardenLevel(GARDEN + "background.png", bucket);
+        level.setWalkArea(40, 728, 30, 400);
+        level.setPlayerStart(360, 265);
+
+        // The well: walk up to it with an empty bucket and press J to fill it
+        level.setWell(new Item("well", GARDEN + "well.png", 393, 0, 140)); // 140 = how wide it is drawn
+
+        // Barrels: plain furniture, they only block the player
+        level.add(new Item("furniture", GARDEN + "barrelSkull.png", 154, 51, 44));
+        level.add(new Item("furniture", GARDEN + "barrelDrop.png", 400, 179, 46));
+
+        // Puddles: oil and glowing sludge, each step into one costs a heart
+        level.add(puddle("oilSpill2", 241, 66));
+        level.add(puddle("oilSpill1", 121, 124));
+        level.add(puddle("oilSpill1", 613, 202));
+        level.add(puddle("oilSpill2", 410, 325));
+        level.add(puddle("sludge", 551, 79));
+        level.add(puddle("sludge", 300, 215)); // Centre pool: kept away from the plant on its left so you can walk between them
+        level.add(puddle("sludge", 103, 321));
+
+        // Plants: x, y, wilted picture, bloomed picture
+        // The level is complete when all 9 have been watered
+        level.add(plant(63, 155, "plantWilted1", "flowerPurple"));
+        level.add(plant(215, 133, "plantWilted2", "flowerWhite"));
+        level.add(plant(63, 234, "plantWiltedBrown", "grassBlue"));
+        level.add(plant(480, 198, "plantWilted3", "flowerPurple"));
+        level.add(plant(667, 114, "plantWilted1", "mushrooms"));
+        level.add(plant(214, 298, "plantWilted2", "mushrooms"));
+        level.add(plant(298, 318, "plantWiltedBrown", "grassBlue"));
+        level.add(plant(565, 299, "plantWilted3", "flowerWhite"));
+        level.add(plant(650, 298, "plantWiltedBrown", "grassBlue")); // Bottom-right corner
 
         return level;
     }

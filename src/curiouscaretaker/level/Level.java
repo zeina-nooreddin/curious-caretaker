@@ -183,7 +183,8 @@ public class Level {
     }
 
     // Shows "Press J" over the one collectable that J would pick up right now
-    private void updatePrompts(Player player) {
+    // protected: a level with different rules (GardenLevel) replaces this with its own hints
+    protected void updatePrompts(Player player) {
         boolean promptShown = false;
         for (Item object : objects) {
             if (object instanceof Collectable) {
@@ -198,7 +199,8 @@ public class Level {
     }
 
     // J: pick up a file, or deliver the held file to a zone
-    private void interact(Player player) {
+    // protected: a level with different rules (GardenLevel) replaces this with its own J action
+    protected void interact(Player player) {
         // Hands empty: pick up the first Collectable within reach
         if (!player.isHolding()) {
             for (Item object : objects) {
@@ -286,11 +288,22 @@ public class Level {
         }
 
         // The "Press J" prompts go last, so nothing can cover them
+        drawPrompts(gc);
+    }
+
+    // Draws the J hints over the files that can be picked up right now
+    // protected: GardenLevel draws its own hints ("Fill" at the well, "Water" at a plant) instead
+    protected void drawPrompts(GraphicsContext gc) {
         for (Item object : objects) {
             if (object instanceof Collectable) {
                 ((Collectable) object).drawPrompt(gc);
             }
         }
+    }
+
+    // Everything in the level (subclasses such as GardenLevel look through it to find plants)
+    protected ArrayList<Item> getObjects() {
+        return objects;
     }
 
     // The file the player is carrying floats just above their head
