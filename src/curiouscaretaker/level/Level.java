@@ -232,16 +232,20 @@ public class Level {
     }
 
     // Complete when every DropZone has received everything it needs
+    // A level with no DropZones at all is never complete (for example while it is still being built),
+    // otherwise it would count as won the moment it opens
     public boolean isComplete() {
+        boolean hasZones = false;
         for (Item object : objects) {
             if (object instanceof DropZone) {
+                hasZones = true;
                 DropZone zone = (DropZone) object;
                 if (!zone.isComplete()) {
                     return false;
                 }
             }
         }
-        return true;
+        return hasZones;
     }
 
     /* Background first, then the files lying on the floor (the player always walks over them),

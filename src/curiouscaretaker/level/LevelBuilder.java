@@ -15,6 +15,7 @@ import javafx.scene.image.Image;
 
     private static final String CYBER = "/curiouscaretaker/levelSprites/cyber/";
     private static final String GARDEN = "/curiouscaretaker/levelSprites/garden/";
+    private static final String WARD = "/curiouscaretaker/levelSprites/ward/";
 
     // Every plant in the garden sits in a box this size; its picture is drawn bottom-centred in it
     // (the wilted and bloomed pictures are slightly different sizes, so this keeps them standing on the same spot)
@@ -171,6 +172,44 @@ import javafx.scene.image.Image;
         level.add(plant(298, 318, "plantWiltedBrown", "grassBlue"));
         level.add(plant(565, 299, "plantWilted3", "flowerWhite"));
         level.add(plant(650, 298, "plantWiltedBrown", "grassBlue")); // Bottom-right corner
+
+        return level;
+    }
+
+    // ================= WARD (level 3) =================
+
+    // The base of the hospital ward: the room and its furniture only, no patients or supplies yet
+    // Every piece is a plain Item (it blocks the player). The last number is how wide it is drawn
+    // NOTE: a level with no DropZones is never complete, so this one can be explored but not won yet
+    public static Level buildWard() {
+        Level level = new Level(WARD + "background.png");
+        level.setWalkArea(40, 728, 35, 390);
+        level.setPlayerStart(350, 250);
+
+        // Along the top wall
+        level.add(new Item("furniture", WARD + "ivStand.png", 60, 11, 38));
+        level.add(new Item("furniture", WARD + "sofa.png", 196, 5, 118));
+        level.add(new Item("furniture", WARD + "medicineShelf.png", 447, 2, 87));
+        level.add(new Item("furniture", WARD + "firstAidCabinet.png", 545, 0, 61));
+        level.add(new Item("furniture", WARD + "wardrobe.png", 619, 0, 69));
+
+        // Beds: three along the left wall (pillow on the left), three along the right wall (pillow on the right)
+        level.add(new Item("furniture", WARD + "bedLeft.png", 45, 90, 115));
+        level.add(new Item("furniture", WARD + "bedLeft.png", 45, 201, 115));
+        level.add(new Item("furniture", WARD + "bedLeft.png", 45, 312, 115));
+        level.add(new Item("furniture", WARD + "bedRight.png", 609, 78, 115));
+        level.add(new Item("furniture", WARD + "bedRight.png", 609, 188, 115));
+        level.add(new Item("furniture", WARD + "bedRight.png", 609, 299, 115));
+        level.add(new Item("furniture", WARD + "officeChair.png", 642, 123, 51));
+
+        // The middle of the room
+        level.add(new Item("furniture", WARD + "doctorDesk.png", 227, 156, 112));
+        level.add(new Item("furniture", WARD + "computerConsole.png", 357, 164, 90));
+        level.add(new Item("furniture", WARD + "heartMonitor.png", 467, 147, 56));
+
+        // Along the bottom
+        level.add(new Item("furniture", WARD + "supplyCart.png", 178, 307, 81));
+        level.add(new Item("furniture", WARD + "biohazardBin.png", 499, 317, 47));
 
         return level;
     }
