@@ -75,6 +75,7 @@ public class Patient extends DropZone {
     // ---- State ----
 
     public String getNeed() { return getAcceptedType(); }
+    public Image getDialoguePortrait() { return isHealed() ? healed : sick; }
     public boolean isAsked() { return asked; }
     public boolean isFailed() { return failed; }
     public boolean isHealed() { return super.isComplete(); } // DropZone: the one supply was delivered

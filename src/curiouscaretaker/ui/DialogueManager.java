@@ -20,6 +20,7 @@ public class DialogueManager {
         public final String text;
         public final String expression;
         public final String iconPath;
+        public final Image portrait;
 
         public Line(String speaker, String text) {
             this(speaker, text, "happy", null);
@@ -30,10 +31,15 @@ public class DialogueManager {
         }
 
         public Line(String speaker, String text, String expression, String iconPath) {
+            this(speaker, text, expression, iconPath, null);
+        }
+
+        public Line(String speaker, String text, String expression, String iconPath, Image portrait) {
             this.speaker = speaker;
             this.text = text;
             this.expression = expression == null ? "happy" : expression.toLowerCase();
             this.iconPath = iconPath;
+            this.portrait = portrait;
         }
     }
 
@@ -185,7 +191,18 @@ public class DialogueManager {
 
         double textX = BOX_X + 20;
 
-        if (line.speaker.equalsIgnoreCase("Alien")) {
+        if (line.portrait != null) {
+            // All six patient sprites have the face in the upper-left part.
+            // Reuse that face, keeping its aspect ratio, instead of adding new art.
+            double faceWidth = line.portrait.getWidth() * 0.70;
+            double faceHeight = line.portrait.getHeight() * 0.78;
+            double scale = 96 / Math.max(faceWidth, faceHeight);
+            double width = faceWidth * scale;
+            double height = faceHeight * scale;
+            gc.drawImage(line.portrait, 0, 0, faceWidth, faceHeight,
+                    BOX_X + 20, BOX_Y + (BOX_HEIGHT - height) / 2, width, height);
+            textX = BOX_X + 135;
+        } else if (line.speaker.equalsIgnoreCase("Alien")) {
 
             Image portrait = portraits.get(line.expression);
 

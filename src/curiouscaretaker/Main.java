@@ -7,10 +7,12 @@ import curiouscaretaker.ui.StartMenu;
 import curiouscaretaker.level.LevelBuilder;
 import curiouscaretaker.level.Level;
 import curiouscaretaker.level.SpaceLevel;
+import curiouscaretaker.level.WardLevel;
 import curiouscaretaker.core.PlayerData;
 import curiouscaretaker.core.SoundManager;
 import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Player;
+import curiouscaretaker.entities.Patient;
 
 import java.net.URL;
 import java.util.List;
@@ -334,7 +336,7 @@ public class Main extends Application {
                     }
                 }
 
-                if (complete && !endingShown) {
+                if (complete && !endingShown && !dialogue.isActive()) {
 
                     endingShown = true;
                     dialogue.startDialogue(endingFor(currentLevel));
@@ -358,12 +360,27 @@ public class Main extends Application {
                 } else {
                     level.update(player, input);   // Movement, pick-ups, deliveries and hazards
 
+                    if (level instanceof WardLevel) {
+                        WardLevel ward = (WardLevel) level;
+                        Patient talkedTo = ward.takeTalkedPatient();
+                        Patient treated = ward.takeTreatedPatient();
+                        if (!level.isFailed()) {
+                            if (talkedTo != null) {
+                                dialogue.startDialogue(Dialogues.patientConversation(talkedTo, false));
+                            } else if (treated != null) {
+                                dialogue.startDialogue(Dialogues.patientConversation(treated, true));
+                            }
+                        }
+                    }
+
                     // Fewer hearts than last frame = the player was just hurt: play the hurt sound once
                     if (player.getHearts() < lastHearts) {
                         sound.playHurt();
                     }
                     lastHearts = player.getHearts();
-                    level.addTime(seconds);        // The timer only runs while the game is really being played
+                    if (!dialogue.isActive()) {
+                        level.addTime(seconds); // Patient clocks wait while their conversation is open.
+                    }
                     if (level.getMistakes() > previousMistakes) {
 
                         previousMistakes = level.getMistakes();

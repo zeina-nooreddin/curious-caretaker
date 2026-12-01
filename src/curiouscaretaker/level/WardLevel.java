@@ -53,6 +53,7 @@ public class WardLevel extends Level {
 
     // The patient the player just talked to, so the dialogue can show what they say (see takeTalkedPatient)
     private Patient talkedTo = null;
+    private Patient treatedPatient = null;
 
     public WardLevel(String backgroundPath) {
         super(backgroundPath);
@@ -87,6 +88,12 @@ public class WardLevel extends Level {
     public Patient takeTalkedPatient() {
         Patient patient = talkedTo;
         talkedTo = null;
+        return patient;
+    }
+
+    public Patient takeTreatedPatient() {
+        Patient patient = treatedPatient;
+        treatedPatient = null;
         return patient;
     }
 
@@ -161,6 +168,8 @@ public class WardLevel extends Level {
         player.clearHeldItem();
         if (!patient.deliver(held)) {
             registerMistake(); // Wrong supply: lose a heart
+        } else {
+            treatedPatient = patient;
         }
         held.returnToStart();
     }

@@ -3,6 +3,7 @@ package curiouscaretaker.ui;
 import java.util.Arrays;
 import java.util.List;
 import curiouscaretaker.ui.DialogueManager.Line;
+import curiouscaretaker.entities.Patient;
 
 public class Dialogues {
 
@@ -44,6 +45,62 @@ public class Dialogues {
                 "happy",
                 "/curiouscaretaker/levelSprites/cyber/" + imageName
         );
+    }
+
+    // Supply IDs match the six patients created in LevelBuilder.buildWard().
+    // Keep the request tied to getNeed(), so the story and delivery rules agree.
+    public static List<Line> patientConversation(Patient patient, boolean thanks) {
+        String name;
+        String greeting;
+        String request;
+        String thankYou;
+        switch (patient.getNeed()) {
+            case "IV":
+                name = "Grandma";
+                greeting = "Oh, hello, sweetheart. Such a lovely little visitor!";
+                request = "Could you fetch my IV from the IV stand, dear? The doctor is expecting it.";
+                thankYou = "Thank you, darling. You have such a caring heart!";
+                break;
+            case "icePack":
+                name = "Kid";
+                greeting = "Whoa! A real alien! Are you here to rescue me?";
+                request = "My arm is all ouchy. Please bring an ice pack from the wardrobe!";
+                thankYou = "Brrr! That's better! You're my favorite space hero!";
+                break;
+            case "medicine":
+                name = "Student";
+                greeting = "Hi! I was studying when I started feeling unwell.";
+                request = "The doctor asked for my medicine. Could you get it from the medicine shelf?";
+                thankYou = "Thanks! You're getting an A-plus in kindness from me.";
+                break;
+            case "ointment":
+                name = "Coach";
+                greeting = "Hey, little teammate. I could use an assist!";
+                request = "Bring the ointment from the first-aid cabinet. That's our next play.";
+                thankYou = "Great teamwork! Best assist of the day, little champ.";
+                break;
+            case "vaccine":
+                name = "Traveler";
+                greeting = "Hello, fellow traveler! Is this your first visit to our world?";
+                request = "Please fetch the vaccine from the supply cart for the doctor.";
+                thankYou = "Thank you! May your next adventure be full of kind people.";
+                break;
+            default:
+                name = "Dad";
+                greeting = "Hey, space buddy. Got a minute for a thirsty dad?";
+                request = "Some water from the doctor's desk, please. My jokes are dry enough already!";
+                thankYou = "Ahh, much better! That was out-of-this-world service.";
+                break;
+        }
+        if (thanks) {
+            return Arrays.asList(
+                    new Line(name, thankYou, "happy", null, patient.getDialoguePortrait()),
+                    alien("Hehe! Happy to help!", "happy"));
+        }
+        return Arrays.asList(
+                new Line(name, greeting, "happy", null, patient.getDialoguePortrait()),
+                new Line(name, request, "happy", null, patient.getDialoguePortrait()),
+                alien("On my way! I'll bring it right back.", "happy"));
     }
 
     public static final List<Line> CYBER_INTRO = Arrays.asList(
