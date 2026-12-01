@@ -319,7 +319,7 @@ public class Main extends Application {
                     return;
                 }
 
-                // The secret level is only a conversation: once the last line is closed, the level ends
+                // After the final speech, start the portal animation; completion waits for it.
                 if (level instanceof SpaceLevel && !paused && !dialogue.isActive()) {
                     ((SpaceLevel) level).finish();
                 }

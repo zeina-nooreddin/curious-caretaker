@@ -4,64 +4,117 @@ import curiouscaretaker.core.InputHandler;
 import curiouscaretaker.entities.Player;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 
-// The last level: no walking, no items, no hearts lost. The alien just floats in the middle of space
-// while a conversation plays (the alien's thoughts). When the conversation is over, Main calls finish()
-// and the level ends. Everything else (background, drawing the player) comes from Level
+// Final scene: speech, portal opening, alien entering, then the portal closing.
 public class SpaceLevel extends Level {
+    private static final double OPEN_SECONDS = 1.2;
+    private static final double MOVE_SECONDS = 1.0;
+    private static final double ALIEN_FADE_SECONDS = 1.2;
+    private static final double CLOSE_SECONDS = 0.8;
+    private static final double END_SECONDS = OPEN_SECONDS + MOVE_SECONDS
+            + ALIEN_FADE_SECONDS + CLOSE_SECONDS;
+    private static final double PORTAL_X = WIDTH / 2 + 120;
+    private static final double PORTAL_Y = HEIGHT / 2;
 
-    private static final double BOB_HEIGHT = 8;     // How far the alien floats up and down, in pixels
-    private static final double BOB_SECONDS = 2.5;  // How long one full float (up, down, and back up) takes
-
+    private final Image portal = new Image(getClass().getResource(
+            "/curiouscaretaker/levelSprites/space/portal.png").toExternalForm());
     private Player player;
-    private double centreX, centreY;  // Where the alien floats around (the middle of the level)
-    private long startNanos;          // When the level started, so the floating always begins at the middle
-    private boolean finished = false; // True once the conversation is over
+    private double centreX, centreY;
+    private long startNanos;
+    private boolean endingStarted;
+    private double endingSeconds;
 
     public SpaceLevel(String backgroundPath) {
         super(backgroundPath);
     }
 
-    // Puts the alien in the exact middle of the level and starts the floating clock
     @Override
     public void start(Player player) {
         super.start(player);
         this.player = player;
-        finished = false;
+        endingStarted = false;
+        endingSeconds = 0;
         startNanos = System.nanoTime();
-
-        // Centre the visible alien (not the whole picture, which has empty space around the alien)
         Rectangle2D body = player.getBodyBounds();
         centreX = (WIDTH - body.getWidth()) / 2 - (body.getMinX() - player.getX());
         centreY = (HEIGHT - body.getHeight()) / 2 - (body.getMinY() - player.getY());
         player.setPosition(centreX, centreY);
     }
 
-    // Nothing to do each frame: the alien can't move and there is nothing to pick up
     @Override
     public void update(Player player, InputHandler input) {
+        // The ending moves the alien automatically; normal controls stay disabled.
     }
 
-    // The level is complete as soon as Main says the conversation is over
+    // Main calls this after the final speech. Repeated calls must not reset it.
+    public void finish() {
+        if (!endingStarted) {
+            endingStarted = true;
+            centreY = player.getY(); // Keep the last floating position, avoiding a jump.
+        }
+    }
+
+    @Override
+    public void addTime(double seconds) {
+        super.addTime(seconds);
+        // Main does not call addTime during dialogue or pause, so this pauses too.
+        if (endingStarted && !isComplete()) {
+            endingSeconds = Math.min(END_SECONDS, endingSeconds + Math.max(0, seconds));
+        }
+    }
+
     @Override
     public boolean isComplete() {
-        return finished;
+        return endingStarted && endingSeconds >= END_SECONDS;
     }
 
-    // Main calls this when the last line of the conversation is closed
-    public void finish() {
-        finished = true;
+    private double progress(double elapsed, double duration) {
+        return Math.max(0, Math.min(1, elapsed / duration));
     }
 
-    // The floating is done here, in draw, because draw runs every frame, even while the conversation is open
-    // (Main only calls update when no conversation is open). A sine wave goes smoothly up and down
     @Override
     public void draw(GraphicsContext gc) {
-        if (player != null) {
+        gc.drawImage(getBackground(), 0, 0, WIDTH, HEIGHT);
+        if (player == null || isComplete()) return;
+        if (!endingStarted) {
             double seconds = (System.nanoTime() - startNanos) / 1e9;
-            double bob = Math.sin(seconds * 2 * Math.PI / BOB_SECONDS) * BOB_HEIGHT;
-            player.setPosition(centreX, centreY + bob);
+            player.setPosition(centreX, centreY + Math.sin(seconds * 2 * Math.PI / 2.5) * 8);
+            player.draw(gc);
+            return;
         }
-        super.draw(gc);
+
+        double opening = progress(endingSeconds, OPEN_SECONDS);
+        double moving = progress(endingSeconds - OPEN_SECONDS, MOVE_SECONDS);
+        double fading = progress(endingSeconds - OPEN_SECONDS - MOVE_SECONDS, ALIEN_FADE_SECONDS);
+        double closing = progress(endingSeconds - OPEN_SECONDS - MOVE_SECONDS
+                - ALIEN_FADE_SECONDS, CLOSE_SECONDS);
+
+        // Draw the portal behind the alien. Keep the image's original proportions.
+        double height = 180 * opening * (1 - closing);
+        double width = height * portal.getWidth() / portal.getHeight();
+        gc.save();
+        gc.setGlobalAlpha(opening * (1 - closing));
+        gc.drawImage(portal, PORTAL_X - width / 2, PORTAL_Y - height / 2, width, height);
+        gc.restore();
+
+        player.setPosition(centreX, centreY);
+        Rectangle2D body = player.getBodyBounds();
+        double bodyX = body.getMinX() + body.getWidth() / 2;
+        double bodyY = body.getMinY() + body.getHeight() / 2;
+        player.setPosition(centreX + (PORTAL_X - bodyX) * moving,
+                centreY + (PORTAL_Y - bodyY) * moving);
+        if (fading < 1) {
+            body = player.getBodyBounds();
+            double pivotX = body.getMinX() + body.getWidth() / 2;
+            double pivotY = body.getMinY() + body.getHeight() / 2;
+            gc.save();
+            gc.setGlobalAlpha(1 - fading);
+            gc.translate(pivotX, pivotY);
+            gc.scale(1 - fading, 1 - fading);
+            gc.translate(-pivotX, -pivotY);
+            player.draw(gc);
+            gc.restore();
+        }
     }
 }
