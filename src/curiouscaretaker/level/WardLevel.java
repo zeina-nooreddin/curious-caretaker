@@ -1,18 +1,14 @@
 package curiouscaretaker.level;
 
+import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.Item;
 import curiouscaretaker.entities.Patient;
 import curiouscaretaker.entities.Player;
-import curiouscaretaker.entities.Supply;
-import curiouscaretaker.ui.KeyPrompt;
+import curiouscaretaker.ui.Hud;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
 import java.util.ArrayList;
-
-/**
- *
- * @author Zeina Noor Eddin
- */
 
 // The hospital ward. Patients call for help at different times (they glow), so several can be waiting at once.
 // After the player talks to one, a timer bar starts above them. J does one of four things, depending on where the alien stands:
@@ -25,8 +21,29 @@ import java.util.ArrayList;
 // The level is complete when every patient is either healed or lost (Patient.isComplete)
 public class WardLevel extends Level {
 
+    // How much faster the patients' clocks run while NOBODY needs help (everyone left is still resting)
+    // The patients call at fixed moments (see LevelBuilder.buildWard), which used to make the level take
+    // at least ~56 seconds however fast you were. Now a fast player doesn't have to wait for the schedule:
+    // whenever the ward is quiet, the next call comes IDLE_SPEEDUP times sooner
+    //  1  = the old fixed schedule (no speed-up)
+    //  4  = a quiet ward waits 4x less (good for a fast run that is still not instant)
+    //  10 = almost no waiting
+    // The level's own timer (your score) and every waiting patient's timer always run at normal speed
+    private static final double IDLE_SPEEDUP = 4;
+
+    // The bubble over each station (uiSprites/speechBubble.png) with the supply's icon inside, its tail pointing down
+    private static final String BUBBLE_PICTURE = "/curiouscaretaker/uiSprites/speechBubble.png";
+    private static final double BUBBLE_WIDTH = 44;         // How wide a bubble is drawn
+    private static final double BUBBLE_ICON = 0.45;        // The icon is this fraction of the bubble's width
+    private static final double BUBBLE_ICON_CENTRE = 0.42; // Middle of the white area, as a fraction of the bubble's height (measured on speechBubble.png)
+    private static final double TIP_INSIDE = 14;           // The bubble's tail points this far down into the station
+    private static final double BOUNCE_HEIGHT = 3;         // Same bounce as the folders in level 1
+    private static final double BOUNCE_SPEED = 0.1;
+    private static final double STATION_REACH = 14;        // How close to the station the player has to stand
+
     private final ArrayList<Patient> patients = new ArrayList<>();
-    private final ArrayList<Supply> supplies = new ArrayList<>();
+    private final ArrayList<Station> stations = new ArrayList<>();
+    private final Image bubble; // Loaded once, bigger than it is drawn so it stays sharp (see Hud.SHARPNESS)
     private Item disposalBin; // The biohazard bin: drop a supply here to get rid of it
 
     // The J hint shown right now (null = none), what it is about, and whether it goes below its box
@@ -39,6 +56,9 @@ public class WardLevel extends Level {
 
     public WardLevel(String backgroundPath) {
         super(backgroundPath);
+        // Smoothing on (the last "true"), because we shrink a big picture down
+        bubble = new Image(WardLevel.class.getResource(BUBBLE_PICTURE).toExternalForm(),
+                BUBBLE_WIDTH * Hud.SHARPNESS, 0, true, true);
     }
 
     // A patient is a DropZone, so it also goes in the level's object list (it blocks the player and is drawn by depth)
@@ -52,10 +72,10 @@ public class WardLevel extends Level {
         this.disposalBin = bin;
     }
 
+    // A supply is a normal Collectable, and its station is a piece of furniture (added to the level separately)
     // Supplies are NOT in the object list: their bubbles are drawn last (in drawPrompts) so nothing covers them
-    // Their station is added separately, as normal furniture
-    public void addSupply(Supply supply) {
-        supplies.add(supply);
+    public void addSupply(Collectable supply, Item station) {
+        stations.add(new Station(supply, station));
     }
 
     // ---- For the dialogue ----
@@ -77,13 +97,28 @@ public class WardLevel extends Level {
     @Override
     public void addTime(double seconds) {
         if (!isComplete() && !isFailed()) {
+            // While somebody is calling or waiting for treatment the clocks run normally (so a patient's
+            // timer bar is never rushed). While nobody is, the resting patients' clocks run faster,
+            // so a quick player doesn't have to wait for the next call
+            double speed = anyoneNeedsHelp() ? 1 : IDLE_SPEEDUP;
             for (Patient patient : patients) {
-                if (patient.tick(seconds)) {
+                if (patient.tick(seconds * speed)) {
                     registerMistake(); // The timer just ran out: lose a heart
                 }
             }
         }
-        super.addTime(seconds);
+        super.addTime(seconds); // The score timer always runs at normal speed
+    }
+
+    // True if any patient is calling for help, or already talked to and waiting for a supply
+    // (so only patients who are still resting, or already healed/lost, are left out)
+    private boolean anyoneNeedsHelp() {
+        for (Patient patient : patients) {
+            if (!patient.isComplete() && (patient.isCalling() || patient.isAsked())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---- J ----
@@ -114,9 +149,9 @@ public class WardLevel extends Level {
             return; // Hands full: you can't take another supply until you throw this one away
         }
 
-        Supply supply = supplyInReach(player);
-        if (supply != null) {
-            player.pickUp(supply);
+        Station station = stationInReach(player);
+        if (station != null) {
+            player.pickUp(station.supply);
         }
     }
 
@@ -157,9 +192,9 @@ public class WardLevel extends Level {
         }
 
         // Station hints go BELOW the station, because its bubble is already on top
-        Supply supply = supplyInReach(player);
-        if (supply != null) {
-            showPrompt("Take", supply.getStationBounds(), true);
+        Station station = stationInReach(player);
+        if (station != null) {
+            showPrompt("Take", station.getBounds(), true);
         }
     }
 
@@ -172,17 +207,17 @@ public class WardLevel extends Level {
     // Drawn after everything else: station bubbles, patient bubbles, then the J hint on top
     @Override
     protected void drawPrompts(GraphicsContext gc) {
-        for (Supply supply : supplies) {
-            supply.drawBubble(gc);
+        for (Station station : stations) {
+            station.drawBubble(gc);
         }
         for (Patient patient : patients) {
             patient.drawTimer(gc);
         }
         if (promptText != null) {
             if (promptBelow) {
-                KeyPrompt.drawBelow(gc, promptText, promptBox);
+                Hud.drawKeyPromptBelow(gc, promptText, promptBox);
             } else {
-                KeyPrompt.draw(gc, promptText, promptBox);
+                Hud.drawKeyPrompt(gc, promptText, promptBox);
             }
         }
     }
@@ -209,14 +244,14 @@ public class WardLevel extends Level {
     }
 
     // The station within reach (with its supply in its bubble) that is CLOSEST to the alien's feet (null if none)
-    private Supply supplyInReach(Player player) {
-        Supply closest = null;
+    private Station stationInReach(Player player) {
+        Station closest = null;
         double closestDistance = Double.MAX_VALUE;
-        for (Supply supply : supplies) {
-            if (supply.isTouching(player)) {
-                double distance = distanceToFeet(player, supply.getStationBounds());
+        for (Station station : stations) {
+            if (station.isTouching(player)) {
+                double distance = distanceToFeet(player, station.getBounds());
                 if (distance < closestDistance) {
-                    closest = supply;
+                    closest = station;
                     closestDistance = distance;
                 }
             }
@@ -236,5 +271,60 @@ public class WardLevel extends Level {
 
     private boolean isAtDisposalBin(Player player) {
         return disposalBin != null && disposalBin.isTouching(player);
+    }
+
+    // ---- Stations ----
+
+    // A piece of furniture (the station) that holds one supply: a normal Collectable that the alien picks up
+    // and carries like any other. It is shown as a bouncing speech bubble on top of the station
+    // The station never runs out: once the supply is used (or put back) it reappears in its bubble
+    private class Station {
+
+        private final Collectable supply;
+        private final Item furniture;
+        private int bounceTimer = 0;
+
+        private Station(Collectable supply, Item furniture) {
+            this.supply = supply;
+            this.furniture = furniture;
+        }
+
+        private Rectangle2D getBounds() {
+            return furniture.getBounds();
+        }
+
+        // You reach the supply by standing next to its STATION, not next to the small bubble
+        private boolean isTouching(Player player) {
+            Rectangle2D b = furniture.getBounds();
+            Rectangle2D reach = new Rectangle2D(b.getMinX() - STATION_REACH, b.getMinY() - STATION_REACH,
+                    b.getWidth() + STATION_REACH * 2, b.getHeight() + STATION_REACH * 2);
+            return !supply.isPickedUp() && reach.intersects(player.getBodyBounds());
+        }
+
+        // Draws the bouncing bubble on the station (nothing while the alien is carrying the supply)
+        private void drawBubble(GraphicsContext gc) {
+            if (supply.isPickedUp()) {
+                return;
+            }
+            bounceTimer++;
+            double offset = Math.sin(bounceTimer * BOUNCE_SPEED) * BOUNCE_HEIGHT;
+
+            double width = BUBBLE_WIDTH;
+            double height = width * bubble.getHeight() / bubble.getWidth();
+            Rectangle2D b = furniture.getBounds();
+            double centerX = b.getMinX() + b.getWidth() / 2;
+            // The tip of the tail: a little inside the station. Kept low enough that the whole bubble
+            // stays inside the level, even for stations against the top wall
+            double tipY = Math.max(b.getMinY() + TIP_INSIDE, height + 4) + offset;
+            double top = tipY - height;
+
+            // The bubble picture (its tail tip is at the bottom middle)
+            gc.drawImage(bubble, centerX - width / 2, top, width, height);
+
+            // The supply's icon, centred in the white part
+            double iconSize = width * BUBBLE_ICON;
+            double iconCentreY = top + height * BUBBLE_ICON_CENTRE;
+            gc.drawImage(supply.getSprite(), centerX - iconSize / 2, iconCentreY - iconSize / 2, iconSize, iconSize);
+        }
     }
 }

@@ -6,6 +6,7 @@ import curiouscaretaker.ui.Hud;
 import curiouscaretaker.ui.StartMenu;
 import curiouscaretaker.level.LevelBuilder;
 import curiouscaretaker.level.Level;
+import curiouscaretaker.level.SpaceLevel;
 import curiouscaretaker.core.PlayerData;
 import curiouscaretaker.core.SoundManager;
 import curiouscaretaker.core.InputHandler;
@@ -21,6 +22,8 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
@@ -48,6 +51,7 @@ public class Main extends Application {
     private int currentLevel = 0;          // Which level is being played (0 = the first)
     private boolean paused = false;
     private boolean resultSaved = false;   // So a win is only saved to the menu once
+    private int lastHearts;                // The player's hearts last frame, to notice when one is lost (hurt sound)
 
     private StartMenu menu;
     private DialogueManager dialogue;
@@ -85,6 +89,8 @@ public class Main extends Application {
                 return LevelBuilder.buildGarden();
             case 2:
                 return LevelBuilder.buildWard();
+            case 3:
+                return LevelBuilder.buildSpace(); // The secret level ("???")
             default:
                 return null;
         }
@@ -98,6 +104,8 @@ public class Main extends Application {
                 return Dialogues.CYBER_INTRO;
             // case 1: return Dialogues.GARDEN_INTRO;    (when the garden level has one)
             // case 2: return Dialogues.HOSPITAL_INTRO;
+            case 3:
+                return Dialogues.SPACE_INTRO;
             default:
                 return null;
         }
@@ -114,6 +122,7 @@ public class Main extends Application {
         level = made;
         player = new Player(0, 0);
         level.start(player); // puts the player at the level's start point
+        lastHearts = player.getHearts();
         paused = false;
         resultSaved = false;
         dialogue.close();    // No leftover conversation from before
@@ -125,6 +134,12 @@ public class Main extends Application {
         if (playIntro) {
             dialogue.startDialogue(introFor(index)); // Does nothing if there is no intro
         }
+    }
+
+    // Starts the level that is being played again: full hearts, timer at zero, everything back in place
+    // No opening dialogue (you have heard it), except in the last level, which is nothing BUT dialogue
+    private void restartLevel() {
+        startLevel(currentLevel, level instanceof SpaceLevel);
     }
 
     // Back to the start menu (the level is thrown away)
@@ -151,6 +166,20 @@ public class Main extends Application {
 
         // Creating an InputHandler object to handle inputs
         InputHandler input = new InputHandler(scene);
+
+        // Keyboard shortcuts while a level is being played: M opens / closes the pause screen, R restarts the level
+        // (KEY_RELEASED, so holding the key down does not flicker. addEventHandler adds to the InputHandler
+        // above instead of replacing it. In the menu these keys do nothing, so typing in the login boxes is safe)
+        scene.addEventHandler(KeyEvent.KEY_RELEASED, event -> {
+            if (state != State.PLAYING) {
+                return;
+            }
+            if (event.getCode() == KeyCode.M && !level.isFailed() && !level.isComplete()) {
+                paused = !paused;
+            } else if (event.getCode() == KeyCode.R) {
+                restartLevel();
+            }
+        });
 
         // The dialogue box places itself along the bottom of the window
         // (made before the menu, because it also loads the pixel font the menu uses)
@@ -199,10 +228,17 @@ public class Main extends Application {
                 startLevel(currentLevel, false); // Game over: any click tries again (no intro this time)
             } else if (level.isComplete()) {
                 goToMenu(true);                 // Level won: any click goes to the level select
-            } else if (paused && hud.isMainMenuClicked(x, y)) {
-                goToMenu(false);
+            } else if (paused) {
+                // The PAUSED screen: only its three buttons work (the MENU button is greyed out)
+                if (hud.isReturnClicked(x, y)) {
+                    paused = false;             // RETURN: back to the game
+                } else if (hud.isRestartClicked(x, y)) {
+                    restartLevel();             // RESTART: the level starts again
+                } else if (hud.isMainMenuClicked(x, y)) {
+                    goToMenu(false);
+                }
             } else if (hud.isMenuClicked(x, y)) {
-                paused = !paused;               // MENU pauses / resumes
+                paused = true;                  // MENU opens the PAUSED screen
             }
         });
 
@@ -240,6 +276,11 @@ public class Main extends Application {
                     return;
                 }
 
+                // The secret level is only a conversation: once the last line is closed, the level ends
+                if (level instanceof SpaceLevel && !paused && !dialogue.isActive()) {
+                    ((SpaceLevel) level).finish();
+                }
+
                 // The game is frozen while paused, after a game over, or after winning
                 boolean complete = level.isComplete();
                 boolean frozen = paused || level.isFailed() || complete;
@@ -247,7 +288,9 @@ public class Main extends Application {
                 // The first frame of a win: tell the menu the time (it unlocks the next level)
                 if (complete && !resultSaved) {
                     resultSaved = true;
-                    menu.levelCompleted(currentLevel, level.getTime());
+                    if (!(level instanceof SpaceLevel)) {
+                        menu.levelCompleted(currentLevel, level.getTime()); // The secret level has no time to save
+                    }
                 }
 
                 // Space moves a conversation on to its next line (and closes it after the last line)
@@ -265,6 +308,12 @@ public class Main extends Application {
                     player.stop();                 // Stand still while someone is talking (the timer waits too)
                 } else {
                     level.update(player, input);   // Movement, pick-ups, deliveries and hazards
+
+                    // Fewer hearts than last frame = the player was just hurt: play the hurt sound once
+                    if (player.getHearts() < lastHearts) {
+                        sound.playHurt();
+                    }
+                    lastHearts = player.getHearts();
                     level.addTime(seconds);        // The timer only runs while the game is really being played
                 }
 
@@ -279,12 +328,13 @@ public class Main extends Application {
 
                 if (level.isFailed()) {
                     hud.drawMessage(gc, "GAME OVER", "Click anywhere to try again");
+                } else if (complete && level instanceof SpaceLevel) {
+                    hud.drawMessage(gc, "THE END", "Thank you for playing - click to continue");
                 } else if (complete) {
                     hud.drawMessage(gc, "LEVEL COMPLETE", "Time " + Hud.formatTime(level.getTime()) + " - click to continue");
                 } else if (paused) {
-                    hud.drawMessage(gc, "PAUSED", "Click MENU to resume");
-                    hud.drawMainMenuButton(gc);
-                    hud.drawMenuButton(gc); // Drawn again on top of the dark layer, so MENU keeps its normal colour
+                    hud.drawPauseMessage(gc, "PAUSED", "Click RETURN or press M to resume");
+                    hud.drawPauseButtons(gc); // The MENU button is NOT drawn again here, so the dark layer greys it out
                 }
             }
         };

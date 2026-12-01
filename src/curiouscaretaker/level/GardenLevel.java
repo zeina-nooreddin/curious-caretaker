@@ -1,17 +1,12 @@
 package curiouscaretaker.level;
 
-import curiouscaretaker.entities.Bucket;
+import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.DropZone;
 import curiouscaretaker.entities.Item;
 import curiouscaretaker.entities.Player;
-import curiouscaretaker.ui.KeyPrompt;
+import curiouscaretaker.ui.Hud;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
-
-/**
- *
- * @author Zeina Noor Eddin
- */
 
 // The garden level: the alien carries a bucket over their head the whole time
 //  - empty bucket + next to the well  -> J fills it
@@ -20,14 +15,14 @@ import javafx.scene.canvas.GraphicsContext;
 // Everything else (walking, furniture, puddles that cost hearts, the timer, drawing by depth) comes from Level
 public class GardenLevel extends Level {
 
-    private final Bucket bucket;
+    private final Collectable bucket; // A normal Collectable with a second picture for when it is full
     private Item well;
 
     // The J hint shown right now: its text, and what it hangs over (null = no hint)
     private String promptText = null;
     private Rectangle2D promptOver = null;
 
-    public GardenLevel(String backgroundPath, Bucket bucket) {
+    public GardenLevel(String backgroundPath, Collectable bucket) {
         super(backgroundPath);
         this.bucket = bucket;
     }
@@ -42,7 +37,7 @@ public class GardenLevel extends Level {
     @Override
     public void start(Player player) {
         super.start(player);
-        bucket.empty();
+        bucket.setFull(false);
         player.pickUp(bucket);
     }
 
@@ -72,15 +67,15 @@ public class GardenLevel extends Level {
     protected void interact(Player player) {
         if (!bucket.isFull()) {
             if (isAtWell(player)) {
-                bucket.fill();
+                bucket.setFull(true);
             }
             return;
         }
 
         DropZone plant = wiltedPlantInReach(player);
         if (plant != null) {
-            plant.deliver(bucket); // The plant takes the water: it counts as complete and shows its bloomed picture
-            bucket.empty();        // Back to the well for more
+            plant.deliver(bucket);  // The plant takes the water: it counts as complete and shows its bloomed picture
+            bucket.setFull(false);  // Back to the well for more
         }
     }
 
@@ -105,7 +100,7 @@ public class GardenLevel extends Level {
     @Override
     protected void drawPrompts(GraphicsContext gc) {
         if (promptText != null) {
-            KeyPrompt.draw(gc, promptText, promptOver);
+            Hud.drawKeyPrompt(gc, promptText, promptOver);
         }
     }
 }

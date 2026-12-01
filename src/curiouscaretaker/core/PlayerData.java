@@ -19,8 +19,8 @@ import java.util.Map;
 // Everything the game saves about players, in one class: the accounts (login) and every finished run (scores)
 // Both live in text files in a folder inside the player's home folder (not inside the project), because
 // the game runs from a temporary copy of the .jar and anything saved next to it would be thrown away:
-//   Mac:  /Users/<you>/.curiouscaretaker/users.txt    (one line per account:  username,salt,passwordHash)
-//   Mac:  /Users/<you>/.curiouscaretaker/scores.txt   (one line per run:      username,level,seconds,whenItHappened)
+//   Mac:  /Users/<you>/CuriousCaretaker/users.txt    (one line per account:  username,salt,passwordHash)
+//   Mac:  /Users/<you>/CuriousCaretaker/scores.txt   (one line per run:      username,level,seconds,whenItHappened)
 //
 // Passwords are never saved as text. We save a "hash" (a scrambled version that can't be turned back
 // into the password) and a random "salt", so two players with the same password get different hashes
@@ -53,7 +53,7 @@ public class PlayerData {
     private String currentUser = null; // The player who is logged in (null = nobody yet)
 
     public PlayerData() {
-        folder = new File(System.getProperty("user.home"), ".curiouscaretaker");
+        folder = new File(System.getProperty("user.home"), "CuriousCaretaker");
         usersFile = new File(folder, "users.txt");
         scoresFile = new File(folder, "scores.txt");
         loadAccounts();
@@ -109,10 +109,13 @@ public class PlayerData {
             return "ENTER A USERNAME AND PASSWORD";
         }
 
-        // The same message for "no such player" and "wrong password", so nobody can find out which names exist
+        // No account with this name: tell the player to sign up instead
         String[] account = accounts.get(name);
-        if (account == null || !account[1].equals(hash(account[0], password))) {
-            return "WRONG USERNAME OR PASSWORD";
+        if (account == null) {
+            return "ACCOUNT DOESN'T EXIST, PLEASE SIGN UP INSTEAD";
+        }
+        if (!account[1].equals(hash(account[0], password))) {
+            return "WRONG PASSWORD";
         }
 
         currentUser = name;
@@ -295,4 +298,3 @@ public class PlayerData {
         return lines;
     }
 }
-
