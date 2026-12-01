@@ -49,6 +49,19 @@ public class Dialogues {
             alien("I can sort them! Where do they go?", "happy"),
             system("Put each file in the correct bin. Wrong bins cost you a heart.")
     );
+    
+        // =====================================================
+    //  SECRET LEVEL (space): the alien's thoughts (placeholder text: replace it with your real story)
+    // =====================================================
+
+    public static final List<Line> SPACE_INTRO = Arrays.asList(
+            alien("So this is what's out here...", "surprised"),
+            alien("Files, flowers, patients. I looked after all of it.", "happy"),
+            alien("I only came to look around, you know."),
+            alien("But everyone needed someone to care for them."),
+            alien("Maybe that's why I'm so curious about this place.", "happy"),
+            alien("Time to float home... for now.", "sad")
+    );
 
     // Said when the player puts a file in the wrong bin
     public static final List<Line> CYBER_WRONG_BIN = Arrays.asList(

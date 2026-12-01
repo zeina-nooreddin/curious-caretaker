@@ -9,11 +9,6 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import java.util.ArrayList;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // The hospital ward. Patients call for help at different times (they glow), so several can be waiting at once.
 // After the player talks to one, a timer bar starts above them. J does one of four things, depending on where the alien stands:
 //  - next to a calling patient you haven't talked to -> Talk:    their bubble shows what they need

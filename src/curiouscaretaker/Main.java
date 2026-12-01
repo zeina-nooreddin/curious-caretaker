@@ -6,6 +6,7 @@ import curiouscaretaker.ui.Hud;
 import curiouscaretaker.ui.StartMenu;
 import curiouscaretaker.level.LevelBuilder;
 import curiouscaretaker.level.Level;
+import curiouscaretaker.level.SpaceLevel;
 import curiouscaretaker.core.PlayerData;
 import curiouscaretaker.core.SoundManager;
 import curiouscaretaker.core.InputHandler;
@@ -48,6 +49,7 @@ public class Main extends Application {
     private int currentLevel = 0;          // Which level is being played (0 = the first)
     private boolean paused = false;
     private boolean resultSaved = false;   // So a win is only saved to the menu once
+    private int lastHearts;                // The player's hearts last frame, to notice when one is lost (hurt sound)
 
     private StartMenu menu;
     private DialogueManager dialogue;
@@ -85,6 +87,8 @@ public class Main extends Application {
                 return LevelBuilder.buildGarden();
             case 2:
                 return LevelBuilder.buildWard();
+            case 3:
+                return LevelBuilder.buildSpace(); // The secret level ("???")
             default:
                 return null;
         }
@@ -98,6 +102,8 @@ public class Main extends Application {
                 return Dialogues.CYBER_INTRO;
             // case 1: return Dialogues.GARDEN_INTRO;    (when the garden level has one)
             // case 2: return Dialogues.HOSPITAL_INTRO;
+            case 3:
+                return Dialogues.SPACE_INTRO;
             default:
                 return null;
         }
@@ -114,6 +120,7 @@ public class Main extends Application {
         level = made;
         player = new Player(0, 0);
         level.start(player); // puts the player at the level's start point
+        lastHearts = player.getHearts();
         paused = false;
         resultSaved = false;
         dialogue.close();    // No leftover conversation from before
@@ -240,6 +247,11 @@ public class Main extends Application {
                     return;
                 }
 
+                // The secret level is only a conversation: once the last line is closed, the level ends
+                if (level instanceof SpaceLevel && !paused && !dialogue.isActive()) {
+                    ((SpaceLevel) level).finish();
+                }
+
                 // The game is frozen while paused, after a game over, or after winning
                 boolean complete = level.isComplete();
                 boolean frozen = paused || level.isFailed() || complete;
@@ -247,7 +259,9 @@ public class Main extends Application {
                 // The first frame of a win: tell the menu the time (it unlocks the next level)
                 if (complete && !resultSaved) {
                     resultSaved = true;
-                    menu.levelCompleted(currentLevel, level.getTime());
+                    if (!(level instanceof SpaceLevel)) {
+                        menu.levelCompleted(currentLevel, level.getTime()); // The secret level has no time to save
+                    }
                 }
 
                 // Space moves a conversation on to its next line (and closes it after the last line)
@@ -265,6 +279,12 @@ public class Main extends Application {
                     player.stop();                 // Stand still while someone is talking (the timer waits too)
                 } else {
                     level.update(player, input);   // Movement, pick-ups, deliveries and hazards
+
+                    // Fewer hearts than last frame = the player was just hurt: play the hurt sound once
+                    if (player.getHearts() < lastHearts) {
+                        sound.playHurt();
+                    }
+                    lastHearts = player.getHearts();
                     level.addTime(seconds);        // The timer only runs while the game is really being played
                 }
 
@@ -279,6 +299,8 @@ public class Main extends Application {
 
                 if (level.isFailed()) {
                     hud.drawMessage(gc, "GAME OVER", "Click anywhere to try again");
+                } else if (complete && level instanceof SpaceLevel) {
+                    hud.drawMessage(gc, "THE END", "Thank you for playing - click to continue");
                 } else if (complete) {
                     hud.drawMessage(gc, "LEVEL COMPLETE", "Time " + Hud.formatTime(level.getTime()) + " - click to continue");
                 } else if (paused) {

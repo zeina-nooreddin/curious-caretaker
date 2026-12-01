@@ -14,11 +14,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // One playable level: its background, everything placed in it, and its rules
 // LevelBuilder decides WHAT goes in a level, this class decides HOW it behaves
 public class Level {

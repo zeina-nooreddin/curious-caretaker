@@ -49,6 +49,26 @@ public class StartMenu {
     private static final double FIELD_HEIGHT = 38;
     private static final double LOGIN_BUTTON_SCALE = 0.25; // Size of LOG IN and SIGN UP compared to their PNGs
     private static final double LOGIN_BUTTON_GAP = 20;     // Space between the two
+    private static final double CHECKBOX_SIZE = 22;        // The "I AM AN ALIEN" tick box
+
+    // The alien test: a 3x3 grid of pictures (in uiSprites/captcha). The player must click EVERY picture that has the alien
+    // There are TWO banks of pictures. Each time the test opens, a few pictures are picked at random from the
+    // alien bank (MIN_ALIENS to MAX_ALIENS of them) and the rest of the grid is filled from the empty bank, then shuffled
+    // (to add a picture: put the PNG in the folder and add its name to the right bank. Keep at least
+    //  MAX_ALIENS pictures in the alien bank and 9 - MIN_ALIENS in the empty bank)
+    // THESE NAMES MUST MATCH THE FILES in uiSprites/captcha: if you delete a picture, delete its name here too
+    // (a name with no file makes the game stop with "Missing image")
+    private static final String[] ALIEN_BANK = {
+        "alienStoreroom", "alienForest", "alienJunkyard", "alienSwamp"
+    };
+    private static final String[] EMPTY_BANK = {
+        "emptyPipes", "emptyShop", "emptyRuins", "emptyPlayground",
+        "emptyDesert", "emptySubway", "emptySnow", "emptyStreet"
+    };
+    private static final int MIN_ALIENS = 2;
+    private static final int MAX_ALIENS = 4;
+    private static final double TILE_SIZE = 110; // One picture of the grid
+    private static final double TILE_GAP = 8;    // Space between pictures
 
     // Style of the text boxes (CSS written as text), in the same colours as the rest of the game
     private static final String FIELD_STYLE = "-fx-background-color: #2d2d37; -fx-text-fill: #aaff88; "
@@ -89,7 +109,19 @@ public class StartMenu {
     private final TextField userField = new TextField();
     private final PasswordField passField = new PasswordField(); // Shows dots instead of the letters
     private final PictureButton loginButton, signUpButton;
-    private final double fieldX, userY, passY, buttonsY; // Where the boxes and buttons sit (the canvas writes the labels next to them)
+    private final double fieldX, userY, passY, checkY, buttonsY; // Where the boxes and buttons sit (the canvas writes the labels next to them)
+
+    // ---- "Prove you are an alien" ----
+    private boolean alienProven = false;       // The box is ticked: LOG IN and SIGN UP work
+    private boolean testOpen = false;          // The picture window is showing
+    private final Random random = new Random();
+    private final Image[] alienImages = new Image[ALIEN_BANK.length]; // Every picture of the alien bank
+    private final Image[] emptyImages = new Image[EMPTY_BANK.length]; // Every picture of the empty bank
+    private final Image[] gridImage = new Image[9];                   // The picture shown in each slot of the grid right now
+    private final boolean[] gridHasAlien = new boolean[9];            // Does that picture have the alien?
+    private final boolean[] picked = new boolean[9];                  // Did the player click that slot?
+    private final Rectangle2D testPanel;       // The window with the pictures
+
     private String message = "";                           // The red error text under the buttons
     private final Rectangle2D logOutArea;                  // The LOG OUT link on the main screen
 
@@ -137,11 +169,11 @@ public class StartMenu {
         backButton.setPosition((windowWidth - backButton.getWidth()) / 2, windowHeight - backButton.getHeight() - 24);
 
         // Same seed = the same stars every time
-        Random random = new Random(7);
+        Random starRandom = new Random(7);
         for (int i = 0; i < starX.length; i++) {
-            starX[i] = random.nextDouble() * windowWidth;
-            starY[i] = random.nextDouble() * windowHeight;
-            starAlpha[i] = 0.2 + random.nextDouble() * 0.6;
+            starX[i] = starRandom.nextDouble() * windowWidth;
+            starY[i] = starRandom.nextDouble() * windowHeight;
+            starAlpha[i] = 0.2 + starRandom.nextDouble() * 0.6;
         }
 
         // The LOG OUT link: a clickable rectangle in the top right corner of the main screen
@@ -152,7 +184,18 @@ public class StartMenu {
         fieldX = (windowWidth - FIELD_WIDTH) / 2;
         userY = LOGO_Y + logoHeight + 50;
         passY = userY + 70;
-        buttonsY = passY + FIELD_HEIGHT + 24;
+        checkY = passY + FIELD_HEIGHT + 20;
+        buttonsY = checkY + CHECKBOX_SIZE + 22;
+        double panelHeight = 524;
+        testPanel = new Rectangle2D((windowWidth - 440) / 2, (windowHeight - panelHeight) / 2, 440, panelHeight);
+
+        // Load the pictures once, at SHARPNESS times their drawn size so they stay sharp
+        for (int i = 0; i < ALIEN_BANK.length; i++) {
+            alienImages[i] = loadTile(ALIEN_BANK[i]);
+        }
+        for (int i = 0; i < EMPTY_BANK.length; i++) {
+            emptyImages[i] = loadTile(EMPTY_BANK[i]);
+        }
 
         userField.setPromptText("NAME");
         passField.setPromptText("PASSWORD");
@@ -189,15 +232,124 @@ public class StartMenu {
         }
     }
 
+    // ---- The alien test ----
+
+    // Loads one picture of the captcha folder, SHARPNESS times bigger than it is drawn so it stays sharp
+    private Image loadTile(String name) {
+        return new Image(Hud.findImage("captcha/" + name + ".png"),
+                TILE_SIZE * Hud.SHARPNESS, TILE_SIZE * Hud.SHARPNESS, false, true);
+    }
+
+    // A list of the numbers 0 .. count-1 in random order (used to pick pictures without picking one twice)
+    private int[] shuffledNumbers(int count) {
+        int[] numbers = new int[count];
+        for (int i = 0; i < count; i++) {
+            numbers[i] = i;
+        }
+        for (int i = count - 1; i > 0; i--) { // Swap each number with a random earlier one
+            int j = random.nextInt(i + 1);
+            int swap = numbers[i];
+            numbers[i] = numbers[j];
+            numbers[j] = swap;
+        }
+        return numbers;
+    }
+
+    // Opens the picture window with a new random grid, and nothing picked yet
+    // (the text boxes hide so they don't sit on top of the window)
+    private void openTest() {
+        // How many of the 9 pictures have the alien this time: MIN_ALIENS to MAX_ALIENS
+        int aliens = MIN_ALIENS + random.nextInt(MAX_ALIENS - MIN_ALIENS + 1);
+
+        // The first slots get that many different pictures from the alien bank, the rest from the empty bank
+        int[] alienOrder = shuffledNumbers(ALIEN_BANK.length);
+        int[] emptyOrder = shuffledNumbers(EMPTY_BANK.length);
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot < aliens) {
+                gridImage[slot] = alienImages[alienOrder[slot]];
+                gridHasAlien[slot] = true;
+            } else {
+                gridImage[slot] = emptyImages[emptyOrder[slot - aliens]];
+                gridHasAlien[slot] = false;
+            }
+            picked[slot] = false;
+        }
+
+        // Shuffle the slots so the alien pictures are not always at the start
+        for (int slot = 8; slot > 0; slot--) {
+            int other = random.nextInt(slot + 1);
+            Image image = gridImage[slot];
+            gridImage[slot] = gridImage[other];
+            gridImage[other] = image;
+            boolean has = gridHasAlien[slot];
+            gridHasAlien[slot] = gridHasAlien[other];
+            gridHasAlien[other] = has;
+        }
+
+        testOpen = true;
+        showLoginControls(false);
+    }
+
+    private void closeTest() {
+        testOpen = false;
+        showLoginControls(true);
+    }
+
+    // Where the picture in a slot (0-8) sits in the window
+    private Rectangle2D tileArea(int slot) {
+        double gridWidth = 3 * TILE_SIZE + 2 * TILE_GAP;
+        double x = (windowWidth - gridWidth) / 2 + (slot % 3) * (TILE_SIZE + TILE_GAP);
+        double y = testPanel.getMinY() + 90 + (slot / 3) * (TILE_SIZE + TILE_GAP);
+        return new Rectangle2D(x, y, TILE_SIZE, TILE_SIZE);
+    }
+
+    // The VERIFY button under the grid
+    private Rectangle2D verifyArea() {
+        double y = tileArea(8).getMaxY() + 18;
+        return new Rectangle2D((windowWidth - 200) / 2, y, 200, 38);
+    }
+
+    // A click while the picture window is open: a picture, VERIFY, or outside the window to cancel
+    private void clickTest(double x, double y) {
+        for (int slot = 0; slot < 9; slot++) {
+            if (tileArea(slot).contains(x, y)) {
+                picked[slot] = !picked[slot]; // Click again to un-pick
+                return;
+            }
+        }
+        if (verifyArea().contains(x, y)) {
+            // Right = every picture with the alien is picked and no other picture is
+            boolean allRight = true;
+            for (int slot = 0; slot < 9; slot++) {
+                if (picked[slot] != gridHasAlien[slot]) {
+                    allRight = false;
+                }
+            }
+            alienProven = allRight;
+            message = allRight ? "" : "HUMAN DETECTED! TRY AGAIN";
+            closeTest();
+        } else if (!testPanel.contains(x, y)) {
+            closeTest(); // Clicked outside: cancel
+        }
+    }
+
     // ---- Logging in and out ----
 
     // LOG IN button (or Enter in the password box)
     private void logIn() {
+        if (!alienProven) {
+            message = "PROVE YOU ARE AN ALIEN FIRST";
+            return;
+        }
         finishLogin(data.login(userField.getText(), passField.getText()));
     }
 
     // SIGN UP button: makes a new account with what is typed in the boxes
     private void signUp() {
+        if (!alienProven) {
+            message = "PROVE YOU ARE AN ALIEN FIRST";
+            return;
+        }
         finishLogin(data.register(userField.getText(), passField.getText()));
     }
 
@@ -218,6 +370,7 @@ public class StartMenu {
     private void logOut() {
         data.logout();
         message = "";
+        alienProven = false; // Whoever logs in next has to prove it again
         showLoginControls(true);
         screen = Screen.LOGIN;
         userField.requestFocus();
@@ -251,7 +404,15 @@ public class StartMenu {
     public int click(double x, double y) {
         switch (screen) {
             case LOGIN:
-                if (loginButton.contains(x, y)) {
+                if (testOpen) {
+                    clickTest(x, y);
+                } else if (checkboxArea().contains(x, y)) {
+                    if (alienProven) {
+                        alienProven = false;  // Clicking a ticked box un-ticks it
+                    } else {
+                        openTest();
+                    }
+                } else if (loginButton.contains(x, y)) {
                     logIn();
                 } else if (signUpButton.contains(x, y)) {
                     signUp();
@@ -362,15 +523,97 @@ public class StartMenu {
         drawText(gc, "NAME", fieldX, userY - 12, 10, GREEN, TextAlignment.LEFT);
         drawText(gc, "PASSWORD", fieldX, passY - 12, 10, GREEN, TextAlignment.LEFT);
 
+        drawCheckbox(gc);
+
         double textY = buttonsY + loginButton.getHeight() + 34;
         if (!message.isEmpty()) {
             drawText(gc, message, windowWidth / 2, textY, 10, Color.rgb(255, 110, 110), TextAlignment.CENTER);
         }
-        drawText(gc, "NEW HERE? TYPE A NAME AND PASSWORD, THEN PRESS SIGN UP", windowWidth / 2, textY + 34, 8,
-                GREY, TextAlignment.CENTER);
 
         drawPictureButton(gc, loginButton);
         drawPictureButton(gc, signUpButton);
+
+        if (testOpen) {
+            drawTest(gc);
+        }
+    }
+
+    // The clickable row of the checkbox (the box and its words)
+    private Rectangle2D checkboxArea() {
+        return new Rectangle2D(fieldX, checkY, FIELD_WIDTH, CHECKBOX_SIZE);
+    }
+
+    // The "I AM AN ALIEN" tick box
+    private void drawCheckbox(GraphicsContext gc) {
+        boolean hovered = !testOpen && checkboxArea().contains(mouseX, mouseY);
+
+        gc.setFill(PANEL);
+        gc.fillRect(fieldX, checkY, CHECKBOX_SIZE, CHECKBOX_SIZE);
+        gc.setStroke(hovered ? Color.WHITE : GREEN);
+        gc.setLineWidth(2);
+        gc.strokeRect(fieldX + 1, checkY + 1, CHECKBOX_SIZE - 2, CHECKBOX_SIZE - 2);
+
+        if (alienProven) {
+            // The tick
+            gc.setStroke(GREEN);
+            gc.setLineWidth(4);
+            gc.strokeLine(fieldX + 5, checkY + 12, fieldX + 10, checkY + 17);
+            gc.strokeLine(fieldX + 10, checkY + 17, fieldX + 18, checkY + 6);
+        }
+
+        drawText(gc, alienProven ? "ALIEN CONFIRMED" : "I AM AN ALIEN", fieldX + CHECKBOX_SIZE + 12,
+                checkY + CHECKBOX_SIZE / 2, 10, alienProven ? GREEN : Color.WHITE, TextAlignment.LEFT);
+    }
+
+    // The picture window, drawn over the whole login screen
+    private void drawTest(GraphicsContext gc) {
+        gc.setFill(Color.rgb(0, 0, 0, 0.75));
+        gc.fillRect(0, 0, windowWidth, windowHeight);
+
+        gc.setFill(PANEL);
+        gc.fillRect(testPanel.getMinX(), testPanel.getMinY(), testPanel.getWidth(), testPanel.getHeight());
+        gc.setStroke(PURPLE);
+        gc.setLineWidth(3);
+        gc.strokeRect(testPanel.getMinX(), testPanel.getMinY(), testPanel.getWidth(), testPanel.getHeight());
+
+        double centre = windowWidth / 2;
+        drawText(gc, "ALIEN TEST", centre, testPanel.getMinY() + 34, 20, GREEN, TextAlignment.CENTER);
+        drawText(gc, "CLICK EVERY PICTURE WITH THE ALIEN", centre, testPanel.getMinY() + 66, 10, Color.WHITE, TextAlignment.CENTER);
+
+        // The 3x3 grid. A picked picture gets a thick green frame, a green tint and a tick
+        for (int slot = 0; slot < 9; slot++) {
+            Rectangle2D area = tileArea(slot);
+            gc.drawImage(gridImage[slot], area.getMinX(), area.getMinY(), TILE_SIZE, TILE_SIZE);
+
+            boolean hovered = area.contains(mouseX, mouseY);
+            if (picked[slot]) {
+                gc.setFill(Color.rgb(170, 255, 136, 0.25));
+                gc.fillRect(area.getMinX(), area.getMinY(), TILE_SIZE, TILE_SIZE);
+                gc.setStroke(GREEN);
+                gc.setLineWidth(4);
+                gc.strokeRect(area.getMinX() + 2, area.getMinY() + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+                gc.setLineWidth(4); // The tick, top right
+                double tx = area.getMaxX() - 26, ty = area.getMinY() + 14;
+                gc.strokeLine(tx, ty + 6, tx + 5, ty + 11);
+                gc.strokeLine(tx + 5, ty + 11, tx + 14, ty);
+            } else {
+                gc.setStroke(hovered ? Color.WHITE : Color.rgb(25, 25, 35));
+                gc.setLineWidth(hovered ? 3 : 2);
+                gc.strokeRect(area.getMinX() + 1, area.getMinY() + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+            }
+        }
+
+        // The VERIFY button
+        Rectangle2D verify = verifyArea();
+        gc.setFill(Color.rgb(168, 240, 64));
+        gc.fillRect(verify.getMinX(), verify.getMinY(), verify.getWidth(), verify.getHeight());
+        gc.setStroke(verify.contains(mouseX, mouseY) ? Color.WHITE : Color.rgb(18, 16, 15));
+        gc.setLineWidth(3);
+        gc.strokeRect(verify.getMinX(), verify.getMinY(), verify.getWidth(), verify.getHeight());
+        drawText(gc, "VERIFY", centre, verify.getMinY() + verify.getHeight() / 2, 12, Color.rgb(18, 16, 15), TextAlignment.CENTER);
+
+        drawText(gc, "CLICK OUTSIDE TO CANCEL", centre, testPanel.getMaxY() - 16, 8, GREY, TextAlignment.CENTER);
     }
 
     private void drawMain(GraphicsContext gc) {
@@ -435,12 +678,16 @@ public class StartMenu {
         gc.strokeRect(area.getMinX(), area.getMinY(), area.getWidth(), area.getHeight());
 
         // Preview picture of the level
-        if (isAvailable(i)) {
+        // The secret level stays a mystery (a plain dark box) until it is unlocked
+        boolean mystery = isSecret(i) && !unlocked;
+        if (isAvailable(i) && !mystery) {
             gc.drawImage(previews[i], x, y, CARD_WIDTH, PREVIEW_HEIGHT);
         } else {
             gc.setFill(Color.rgb(25, 25, 35));
             gc.fillRect(x, y, CARD_WIDTH, PREVIEW_HEIGHT);
-            drawText(gc, "COMING SOON", x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT / 2, 10, GREY, TextAlignment.CENTER);
+            if (!mystery) {
+                drawText(gc, "COMING SOON", x + CARD_WIDTH / 2, y + PREVIEW_HEIGHT / 2, 10, GREY, TextAlignment.CENTER);
+            }
         }
 
         // Dark layer and padlock over a level that is not unlocked yet
@@ -484,6 +731,9 @@ public class StartMenu {
 
         double y = 150;
         for (int level = 0; level < levelNames.length; level++) {
+            if (isSecret(level)) {
+                continue; // The secret level has no times
+            }
             drawText(gc, levelNames[level], 100, y, 12, GREEN, TextAlignment.LEFT);
             y += 26;
 
@@ -501,6 +751,7 @@ public class StartMenu {
             y += 12; // Space before the next level
         }
 
+        drawText(gc, "SAVED ON THIS COMPUTER", windowWidth / 2, windowHeight - 100, 8, GREY, TextAlignment.CENTER);
         drawPictureButton(gc, backButton);
     }
 
@@ -522,7 +773,8 @@ public class StartMenu {
                         i == 0 ? Color.WHITE : GREEN, TextAlignment.RIGHT);
             }
         }
-        
+
+        drawText(gc, "SAVED ON THIS COMPUTER", windowWidth / 2, windowHeight - 100, 8, GREY, TextAlignment.CENTER);
         drawPictureButton(gc, backButton);
     }
 

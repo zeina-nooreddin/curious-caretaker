@@ -6,11 +6,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // The game-style key hint shown above things you can use:  [J] Pick up,  [J] Fill,  [J] Water ...
 // Every level uses this one method, so all the hints look the same
 public class KeyPrompt {

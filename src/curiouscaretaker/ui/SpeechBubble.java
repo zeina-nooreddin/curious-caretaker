@@ -4,11 +4,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // A speech bubble (uiSprites/speechBubble.png) with an icon inside, its tail pointing down
 // Used for the supply bubbles on the ward stations, and for what a patient needs
 // It can also show a timer bar under the icon (green -> orange -> red as it runs out)

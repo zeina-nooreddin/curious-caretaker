@@ -8,11 +8,6 @@ import curiouscaretaker.ui.KeyPrompt;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // The garden level: the alien carries a bucket over their head the whole time
 //  - empty bucket + next to the well  -> J fills it
 //  - full bucket  + next to a wilted plant -> J waters it: the plant blooms and the bucket is empty again

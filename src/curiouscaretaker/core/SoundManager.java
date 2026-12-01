@@ -7,21 +7,28 @@ import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
+import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 
-// Plays the background music: one track for the menu and one for each level
-// Main only says WHAT should play (playMenu / playLevel), this class does the rest
-// Needs the mp3 files in the sounds folder (next to uiSprites and fonts)
+// Plays the background music (one track for the menu and one for each level) and the sound effects (the hurt sound)
+// Main only says WHAT should play (playMenu / playLevel / playHurt), this class does the rest
+// Needs the sound files in the sounds folder (next to uiSprites and fonts)
 public class SoundManager {
 
     // Where the music files live
     private static final String SOUNDS = "/curiouscaretaker/sounds/";
 
     // The music of each screen. The level tracks are in the SAME ORDER as LEVEL_NAMES in Main:
-    // CYBER, PLANTS, HOSPITAL
+    // CYBER, GARDEN, HOSPITAL, ???
     private static final String MENU_TRACK = "MenuTrack.mp3";
-    private static final String[] LEVEL_TRACKS = {"CyberTrack.mp3", "GardenTrack.wav", "MedicTrack.mp3"};
+    private static final String[] LEVEL_TRACKS = {"CyberTrack.mp3", "GardenTrack.mp3", "MedicTrack.mp3", "SpaceTrack.mp3"};
+
+    // The sound effect played every time the player loses a heart
+    private static final String HURT_SOUND = "hurtSound.mp3";
+
+    // How loud the hurt sound is (0.0 to 1.0). CHANGE THIS to make it louder or quieter
+    private static final double EFFECT_VOLUME = 0.8;
 
     // How loud the music is: 0.0 = silent, 1.0 = full volume. CHANGE THIS to make the music louder or quieter
     private static final double VOLUME = 0.5;
@@ -33,6 +40,9 @@ public class SoundManager {
     // The players are kept in this map on purpose: if nothing holds on to a MediaPlayer,
     // Java can delete it in the middle of the song
     private final Map<String, MediaPlayer> players = new HashMap<>();
+
+    private AudioClip hurtClip;          // The hurt sound, loaded the first time it is needed
+    private boolean hurtLoaded = false;  // So a missing file is only reported once
 
     private MediaPlayer current; // The track that is playing now
     private boolean quiet = false;
@@ -46,6 +56,18 @@ public class SoundManager {
     public void playLevel(int levelIndex) {
         if (levelIndex >= 0 && levelIndex < LEVEL_TRACKS.length) {
             play(LEVEL_TRACKS[levelIndex]);
+        }
+    }
+
+    // The "ouch" sound, for when the player loses a heart
+    // (an AudioClip is made for short effects: it can play again straight away, even over itself)
+    public void playHurt() {
+        if (!hurtLoaded) {
+            hurtLoaded = true;
+            hurtClip = loadClip(HURT_SOUND);
+        }
+        if (hurtClip != null) {
+            hurtClip.play(EFFECT_VOLUME);
         }
     }
 
@@ -88,6 +110,27 @@ public class SoundManager {
         if (current != null) {
             current.setVolume(volume());
             current.play();
+        }
+    }
+
+    // Loads a short sound effect (copied to a temporary file first, like the music)
+    // Returns null if anything goes wrong: the game keeps running without that sound
+    private AudioClip loadClip(String fileName) {
+        try {
+            InputStream stream = getClass().getResourceAsStream(SOUNDS + fileName);
+            if (stream == null) {
+                System.out.println("MISSING SOUND FILE: " + SOUNDS + fileName);
+                return null;
+            }
+            String ending = fileName.substring(fileName.lastIndexOf('.'));
+            File temp = File.createTempFile("curiouscaretaker", ending);
+            temp.deleteOnExit();
+            Files.copy(stream, temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            stream.close();
+            return new AudioClip(temp.toURI().toString());
+        } catch (Exception e) {
+            System.out.println("COULD NOT LOAD SOUND " + fileName + ": " + e);
+            return null;
         }
     }
 

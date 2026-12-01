@@ -18,6 +18,7 @@ import javafx.scene.image.Image;
     private static final String CYBER = "/curiouscaretaker/levelSprites/cyber/";
     private static final String GARDEN = "/curiouscaretaker/levelSprites/garden/";
     private static final String WARD = "/curiouscaretaker/levelSprites/ward/";
+    private static final String SPACE = "/curiouscaretaker/levelSprites/space/";
 
     // Every plant in the garden sits in a box this size; its picture is drawn bottom-centred in it
     // (the wilted and bloomed pictures are slightly different sizes, so this keeps them standing on the same spot)
@@ -246,5 +247,13 @@ import javafx.scene.image.Image;
         level.addPatient(patient(609, 188, true, 5, "vaccine", 50));
 
         return level;
+    }
+
+    // ================= SPACE (level 4, the secret level) =================
+
+    // No furniture, no bins, nothing to do: just the background and the alien floating in the middle
+    // (SpaceLevel centres the alien itself, so there is no start point to set)
+    public static Level buildSpace() {
+        return new SpaceLevel(SPACE + "background.png");
     }
 }
