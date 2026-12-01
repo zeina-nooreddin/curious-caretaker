@@ -13,7 +13,7 @@ import javafx.scene.media.MediaPlayer;
 
 // Plays the background music (one track for the menu and one for each level) and the sound effects (the hurt sound)
 // Main only says WHAT should play (playMenu / playLevel / playHurt), this class does the rest
-// Needs the sound files in the sounds folder (next to uiSprites and fonts)
+// Needs the sound files in the sounds folder
 public class SoundManager {
 
     // Where the music files live

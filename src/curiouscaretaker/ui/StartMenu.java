@@ -69,6 +69,7 @@ public class StartMenu {
     private static final int MAX_ALIENS = 4;
     private static final double TILE_SIZE = 110; // One picture of the grid
     private static final double TILE_GAP = 8;    // Space between pictures
+    private static final double VERIFY_BUTTON_WIDTH = 180; // The VERIFY button under the grid (its height follows the picture's shape)
 
     // Style of the text boxes (CSS written as text), in the same colours as the rest of the game
     private static final String FIELD_STYLE = "-fx-background-color: #2d2d37; -fx-text-fill: #aaff88; "
@@ -121,6 +122,7 @@ public class StartMenu {
     private final boolean[] gridHasAlien = new boolean[9];            // Does that picture have the alien?
     private final boolean[] picked = new boolean[9];                  // Did the player click that slot?
     private final Rectangle2D testPanel;       // The window with the pictures
+    private final PictureButton verifyButton;  // verifyButton.png, under the grid
 
     private String message = "";                           // The red error text under the buttons
     private final Rectangle2D logOutArea;                  // The LOG OUT link on the main screen
@@ -186,8 +188,13 @@ public class StartMenu {
         passY = userY + 70;
         checkY = passY + FIELD_HEIGHT + 20;
         buttonsY = checkY + CHECKBOX_SIZE + 22;
-        double panelHeight = 524;
+
+        // The picture window: the title and the grid, the VERIFY button under the grid, and the cancel line under that
+        // (its height follows the button's, so a bigger button makes the window taller)
+        verifyButton = PictureButton.withWidth("verifyButton.png", VERIFY_BUTTON_WIDTH);
+        double panelHeight = 486 + verifyButton.getHeight();
         testPanel = new Rectangle2D((windowWidth - 440) / 2, (windowHeight - panelHeight) / 2, 440, panelHeight);
+        verifyButton.setPosition((windowWidth - verifyButton.getWidth()) / 2, tileArea(8).getMaxY() + 18);
 
         // Load the pictures once, at SHARPNESS times their drawn size so they stay sharp
         for (int i = 0; i < ALIEN_BANK.length; i++) {
@@ -303,12 +310,6 @@ public class StartMenu {
         return new Rectangle2D(x, y, TILE_SIZE, TILE_SIZE);
     }
 
-    // The VERIFY button under the grid
-    private Rectangle2D verifyArea() {
-        double y = tileArea(8).getMaxY() + 18;
-        return new Rectangle2D((windowWidth - 200) / 2, y, 200, 38);
-    }
-
     // A click while the picture window is open: a picture, VERIFY, or outside the window to cancel
     private void clickTest(double x, double y) {
         for (int slot = 0; slot < 9; slot++) {
@@ -317,7 +318,7 @@ public class StartMenu {
                 return;
             }
         }
-        if (verifyArea().contains(x, y)) {
+        if (verifyButton.contains(x, y)) {
             // Right = every picture with the alien is picked and no other picture is
             boolean allRight = true;
             for (int slot = 0; slot < 9; slot++) {
@@ -572,7 +573,7 @@ public class StartMenu {
 
         gc.setFill(PANEL);
         gc.fillRect(testPanel.getMinX(), testPanel.getMinY(), testPanel.getWidth(), testPanel.getHeight());
-        gc.setStroke(PURPLE);
+        gc.setStroke(GREEN);
         gc.setLineWidth(3);
         gc.strokeRect(testPanel.getMinX(), testPanel.getMinY(), testPanel.getWidth(), testPanel.getHeight());
 
@@ -604,14 +605,8 @@ public class StartMenu {
             }
         }
 
-        // The VERIFY button
-        Rectangle2D verify = verifyArea();
-        gc.setFill(Color.rgb(168, 240, 64));
-        gc.fillRect(verify.getMinX(), verify.getMinY(), verify.getWidth(), verify.getHeight());
-        gc.setStroke(verify.contains(mouseX, mouseY) ? Color.WHITE : Color.rgb(18, 16, 15));
-        gc.setLineWidth(3);
-        gc.strokeRect(verify.getMinX(), verify.getMinY(), verify.getWidth(), verify.getHeight());
-        drawText(gc, "VERIFY", centre, verify.getMinY() + verify.getHeight() / 2, 12, Color.rgb(18, 16, 15), TextAlignment.CENTER);
+        // The VERIFY button (it grows a little under the mouse, like the other buttons)
+        drawPictureButton(gc, verifyButton);
 
         drawText(gc, "CLICK OUTSIDE TO CANCEL", centre, testPanel.getMaxY() - 16, 8, GREY, TextAlignment.CENTER);
     }

@@ -22,6 +22,8 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
@@ -134,6 +136,12 @@ public class Main extends Application {
         }
     }
 
+    // Starts the level that is being played again: full hearts, timer at zero, everything back in place
+    // No opening dialogue (you have heard it), except in the last level, which is nothing BUT dialogue
+    private void restartLevel() {
+        startLevel(currentLevel, level instanceof SpaceLevel);
+    }
+
     // Back to the start menu (the level is thrown away)
     private void goToMenu(boolean showLevels) {
         state = State.MENU;
@@ -158,6 +166,20 @@ public class Main extends Application {
 
         // Creating an InputHandler object to handle inputs
         InputHandler input = new InputHandler(scene);
+
+        // Keyboard shortcuts while a level is being played: M opens / closes the pause screen, R restarts the level
+        // (KEY_RELEASED, so holding the key down does not flicker. addEventHandler adds to the InputHandler
+        // above instead of replacing it. In the menu these keys do nothing, so typing in the login boxes is safe)
+        scene.addEventHandler(KeyEvent.KEY_RELEASED, event -> {
+            if (state != State.PLAYING) {
+                return;
+            }
+            if (event.getCode() == KeyCode.M && !level.isFailed() && !level.isComplete()) {
+                paused = !paused;
+            } else if (event.getCode() == KeyCode.R) {
+                restartLevel();
+            }
+        });
 
         // The dialogue box places itself along the bottom of the window
         // (made before the menu, because it also loads the pixel font the menu uses)
@@ -206,10 +228,17 @@ public class Main extends Application {
                 startLevel(currentLevel, false); // Game over: any click tries again (no intro this time)
             } else if (level.isComplete()) {
                 goToMenu(true);                 // Level won: any click goes to the level select
-            } else if (paused && hud.isMainMenuClicked(x, y)) {
-                goToMenu(false);
+            } else if (paused) {
+                // The PAUSED screen: only its three buttons work (the MENU button is greyed out)
+                if (hud.isReturnClicked(x, y)) {
+                    paused = false;             // RETURN: back to the game
+                } else if (hud.isRestartClicked(x, y)) {
+                    restartLevel();             // RESTART: the level starts again
+                } else if (hud.isMainMenuClicked(x, y)) {
+                    goToMenu(false);
+                }
             } else if (hud.isMenuClicked(x, y)) {
-                paused = !paused;               // MENU pauses / resumes
+                paused = true;                  // MENU opens the PAUSED screen
             }
         });
 
@@ -304,9 +333,8 @@ public class Main extends Application {
                 } else if (complete) {
                     hud.drawMessage(gc, "LEVEL COMPLETE", "Time " + Hud.formatTime(level.getTime()) + " - click to continue");
                 } else if (paused) {
-                    hud.drawMessage(gc, "PAUSED", "Click MENU to resume");
-                    hud.drawMainMenuButton(gc);
-                    hud.drawMenuButton(gc); // Drawn again on top of the dark layer, so MENU keeps its normal colour
+                    hud.drawPauseMessage(gc, "PAUSED", "Click RETURN or press M to resume");
+                    hud.drawPauseButtons(gc); // The MENU button is NOT drawn again here, so the dark layer greys it out
                 }
             }
         };

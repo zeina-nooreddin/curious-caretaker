@@ -69,7 +69,7 @@ public class DialogueManager {
     private final double BOX_MARGIN = 16; // Gap between the box and the window edges
 
     // Where the font file lives (inside the fonts folder next to playerSprites)
-    private final String FONT_PATH = "/curiouscaretaker/fonts/PressStart2P-Regular.ttf";
+    private final String FONT_PATH = "/curiouscaretaker/uiSprites/PressStart2P-Regular.ttf";
 
     // Takes the window size so the box can place itself along the bottom
     // Example: new DialogueManager(800, 600)

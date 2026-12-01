@@ -14,7 +14,7 @@ import javafx.scene.paint.Color;
  */
 
 // A patient lying in a hospital bed. It is a DropZone that accepts one supply (its "need")
-//  1. At their own time they call for help: they and their bed glow white
+//  1. At their own time they call for help: they glow green (just the patient, not the bed)
 //     (patients call at different times, so several of them can be waiting at once)
 //  2. The player talks to them (J): the glow stops and a timer bar appears above them
 //  3. The player brings the right supply (J): the patient is healed and shows the healed picture
@@ -25,10 +25,10 @@ public class Patient extends DropZone {
 
     // How long the player has to bring the right supply after talking to them
     // CHANGE THIS to make the level easier (bigger) or harder (smaller)
-    public static final double TREAT_SECONDS = 45;
+    public static final double TREAT_SECONDS = 25;
 
     // The glow around a patient who is calling for help
-    private static final Color GLOW = Color.WHITE;
+    private static final Color GLOW = Color.rgb(168, 230, 29);
     private static final double GLOW_SIZE = 16;     // How far the glow reaches (at its biggest)
     private static final double GLOW_SPREAD = 0.6;  // How solid the glow is near the patient (0 to 1)
     private static final double GLOW_SPEED = 0.12;  // How fast it pulses
@@ -155,16 +155,19 @@ public class Patient extends DropZone {
         gc.save();
 
         if (failed) {
-            gc.setEffect(new ColorAdjust(0, -1, -0.25, 0)); // No colour and a bit darker
-        } else if (isCalling() && !asked) {
+            gc.setEffect(new ColorAdjust(0, -1, -0.25, 0)); // No colour and a bit darker (bed and patient)
+        }
+
+        gc.drawImage(bed, b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight());
+
+        if (isCalling() && !asked) {
             // Calling for help: a soft glow that pulses, so the player notices them
+            // It is set AFTER the bed is drawn, so only the patient glows, not the bed
             glowTimer++;
             double pulse = (Math.sin(glowTimer * GLOW_SPEED) + 1) / 2; // Goes smoothly between 0 and 1
             DropShadow glow = new DropShadow(BlurType.GAUSSIAN, GLOW, GLOW_SIZE * (0.5 + 0.5 * pulse), GLOW_SPREAD, 0, 0);
             gc.setEffect(glow);
         }
-
-        gc.drawImage(bed, b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight());
 
         // The patient: turned a little so they lie flatter, and flipped on the right-wall beds
         // (move the origin to the middle of the picture, flip/turn around that point, then draw it centred)

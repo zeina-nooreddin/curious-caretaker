@@ -1,13 +1,11 @@
 package curiouscaretaker.level;
 
 import curiouscaretaker.level.Level;
-import curiouscaretaker.entities.Bucket;
 import curiouscaretaker.entities.Collectable;
 import curiouscaretaker.entities.DropZone;
 import curiouscaretaker.entities.Hazard;
 import curiouscaretaker.entities.Item;
 import curiouscaretaker.entities.Patient;
-import curiouscaretaker.entities.Supply;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
@@ -142,7 +140,10 @@ import javafx.scene.image.Image;
 
     public static Level buildGarden() {
         // The bucket the alien carries over their head (36 = how wide it is drawn)
-        Bucket bucket = new Bucket(GARDEN + "bucketEmpty.png", GARDEN + "bucketFull.png", 36);
+        // It is a normal Collectable with a second picture for when it is full of water
+        // (it never lies on the floor, so its position doesn't matter)
+        Collectable bucket = new Collectable("bucket", GARDEN + "bucketEmpty.png", 0, 0, 36);
+        bucket.setFullPicture(GARDEN + "bucketFull.png");
 
         GardenLevel level = new GardenLevel(GARDEN + "background.png", bucket);
         level.setWalkArea(40, 728, 30, 400);
@@ -184,11 +185,25 @@ import javafx.scene.image.Image;
     private static final double BED_WIDTH = 115;   // How wide every bed is drawn
     private static final double SUPPLY_SIZE = 24;  // How wide a supply is drawn over the alien's head
 
-    // Adds a piece of furniture and returns it (stations need it, so their Supply knows where it sits)
+    // Adds a piece of furniture and returns it (stations need it, so the ward knows where each supply sits)
     private static Item furniture(Level level, String name, double x, double y, double width) {
         Item item = new Item("furniture", WARD + name + ".png", x, y, width);
         level.add(item);
         return item;
+    }
+
+    // The same, but you give the y its BOTTOM edge stands on instead of the y of its top
+    // Pieces of different heights then all touch the floor on the same line (the top follows from the picture's shape)
+    private static Item furnitureStandingOn(Level level, String name, double x, double width, double bottomY) {
+        Image picture = image(WARD + name + ".png"); // Only used to learn the picture's shape
+        double height = width * picture.getHeight() / picture.getWidth();
+        return furniture(level, name, x, bottomY - height, width);
+    }
+
+    // A supply waiting at a station. It is a normal Collectable: id = what it is = the name of its icon file
+    // The ward shows it as a bubble on the station, and the alien picks it up from there
+    private static void supply(WardLevel level, String id, Item station) {
+        level.addSupply(new Collectable(id, WARD + id + ".png", station.getX(), station.getY(), SUPPLY_SIZE), station);
     }
 
     // A patient in a bed. need = the supply that heals them (it is also the name of its icon file)
@@ -212,26 +227,30 @@ import javafx.scene.image.Image;
         level.setPlayerStart(350, 250);
 
         // Furniture. The ones kept in a variable are also stations (they hold a supply)
-        furniture(level, "sofa", 196, 5, 118);
-        Item medicineShelf = furniture(level, "medicineShelf", 345, 2, 87);
-        Item firstAidCabinet = furniture(level, "firstAidCabinet", 443, 0, 62);
-        Item wardrobe = furniture(level, "wardrobe", 517, 0, 68);
+        // These four stand side by side along the wall. They are different heights, so they are lined up by
+        // their BOTTOM edges (where they touch the floor): the first-aid cabinet is the tallest and sits at the
+        // top of the level, and the sofa, the shelf and the wardrobe stand on the same line as it
+        Item firstAidCabinet = furniture(level, "firstAidCabinet", 443, 0, 60);
+        double cabinetLine = firstAidCabinet.getBounds().getMaxY();
+        furnitureStandingOn(level, "sofa", 196, 118, cabinetLine);
+        Item medicineShelf = furnitureStandingOn(level, "medicineShelf", 345, 87, cabinetLine);
+        Item wardrobe = furnitureStandingOn(level, "wardrobe", 517, 68, cabinetLine);
         furniture(level, "officeChair", 642, 123, 51);
         Item doctorDesk = furniture(level, "doctorDesk", 227, 156, 112);
         furniture(level, "computerConsole", 357, 164, 90);
         furniture(level, "heartMonitor", 467, 147, 56);
         Item supplyCart = furniture(level, "supplyCart", 178, 307, 81);
-        Item ivStand = furniture(level, "ivStand", 262, 296, 38); // Next to the cart, away from the beds
+        Item ivStand = furniture(level, "ivStand", 274, 296, 38); // Next to the cart (a gap of ~15 between them), away from the beds
         Item biohazardBin = furniture(level, "biohazardBin", 499, 317, 47);
         level.setDisposalBin(biohazardBin); // Throw a supply away here to take a different one
 
         // Supplies: ID (= icon file name), and the station they sit on
-        level.addSupply(new Supply("IV", WARD + "IV.png", ivStand, SUPPLY_SIZE));
-        level.addSupply(new Supply("medicine", WARD + "medicine.png", medicineShelf, SUPPLY_SIZE));
-        level.addSupply(new Supply("ointment", WARD + "ointment.png", firstAidCabinet, SUPPLY_SIZE));
-        level.addSupply(new Supply("icePack", WARD + "icePack.png", wardrobe, SUPPLY_SIZE));
-        level.addSupply(new Supply("water", WARD + "water.png", doctorDesk, SUPPLY_SIZE));
-        level.addSupply(new Supply("vaccine", WARD + "vaccine.png", supplyCart, SUPPLY_SIZE));
+        supply(level, "IV", ivStand);
+        supply(level, "medicine", medicineShelf);
+        supply(level, "ointment", firstAidCabinet);
+        supply(level, "icePack", wardrobe);
+        supply(level, "water", doctorDesk);
+        supply(level, "vaccine", supplyCart);
 
         // Patients: x, y, right wall?, patient number (picture), what they need, when they call for help (seconds)
         // A calling patient glows until you talk to them; then you have Patient.TREAT_SECONDS to heal them.

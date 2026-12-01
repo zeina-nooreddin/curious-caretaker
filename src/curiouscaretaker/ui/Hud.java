@@ -2,9 +2,11 @@ package curiouscaretaker.ui;
 
 import curiouscaretaker.ui.StartMenu;
 import curiouscaretaker.entities.Player;
+import curiouscaretaker.level.Level;
 
 import java.net.URL;
 
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
@@ -15,6 +17,8 @@ import javafx.scene.text.TextAlignment;
 // The bar along the top of the window: the hearts on the left and the MENU button on the right
 // It also draws the big PAUSED / GAME OVER message over the whole window
 // Everything here is in WINDOW coordinates, so Main calls it after gc.restore()
+// The one exception is the [J] key hints at the bottom (drawKeyPrompt): they are drawn INSIDE the level,
+// so the levels call them, in LEVEL coordinates (0,0 = the level's top-left corner)
 public class Hud {
 
     private static final double MARGIN = 16;      // Gap from the window edges (matches the level's left edge)
@@ -35,6 +39,14 @@ public class Hud {
     private static final double TIMER_GAP = 16;   // Space between the timer and the MENU button
     private static final double TIMER_SIZE = 14;  // Font size of the timer
 
+    // The game-style key hint shown above things you can use:  [J] Pick up,  [J] Fill,  [J] Water ...
+    private static final double PROMPT_FONT_SIZE = 7;   // Pixel font: every letter is this many pixels wide
+    private static final double PROMPT_KEY_SIZE = 11;   // The white "J" key square
+    private static final double PROMPT_PAD_X = 4;       // Space left/right inside the box
+    private static final double PROMPT_PAD_Y = 3;       // Space above/below inside the box
+    private static final double PROMPT_GAP = 8;         // Space between the box and the thing it hangs over
+    private static final double PROMPT_TOP_LIMIT = 2;   // Never drawn higher than this (keeps it inside the level)
+
     // Where the pictures live (the uiSprites folder, next to playerSprites and itemSprites)
     private static final String UI = "/curiouscaretaker/uiSprites/";
 
@@ -45,7 +57,9 @@ public class Hud {
     private final Image heartEmpty;       // heartEmpty.png: a heart the player lost
 
     private final StartMenu.PictureButton menuButton;      // menuButton.png: drawn BUTTON_WIDTH wide, top-right
-    private final StartMenu.PictureButton mainMenuButton;  // mainMenuButton.png: shown on the PAUSED screen
+    private final StartMenu.PictureButton returnButton;    // returnButton.png: PAUSED screen, closes the pause
+    private final StartMenu.PictureButton restartButton;   // restartButton.png: PAUSED screen, starts the level again
+    private final StartMenu.PictureButton mainMenuButton;  // mainMenuButton.png: PAUSED screen, back to the start menu
     private final double menuButtonX;                      // Where the MENU button starts (the timer sits left of it)
 
     private double mouseX = -1, mouseY = -1; // Where the mouse is, so the buttons can grow under it
@@ -66,9 +80,22 @@ public class Hud {
         menuButtonX = windowWidth - MARGIN - menuButton.getWidth();
         menuButton.setPosition(menuButtonX, (barHeight - menuButton.getHeight()) / 2);
 
-        // Centred under the PAUSED message
+        // The three buttons of the PAUSED screen, one under the other (PAUSED and its description are above them):
+        //   RETURN, then RESTART (its top edge is at the middle of the window), then MAIN MENU near the bottom of the level
+        returnButton = StartMenu.PictureButton.withScale("returnButton.png", StartMenu.SMALL_BUTTON_SCALE);
+        restartButton = StartMenu.PictureButton.withScale("restartButton.png", StartMenu.SMALL_BUTTON_SCALE);
         mainMenuButton = StartMenu.PictureButton.withScale("mainMenuButton.png", StartMenu.SMALL_BUTTON_SCALE);
-        mainMenuButton.setPosition((windowWidth - mainMenuButton.getWidth()) / 2, windowHeight / 2 + 50);
+
+        double pauseGap = 10;                               // Space between RETURN and RESTART
+        double levelBottom = barHeight + Level.HEIGHT;      // The level starts under the top bar
+        double bottomGap = 17;                              // Space between MAIN MENU and the bottom of the level
+
+        double restartY = windowHeight / 2;
+        restartButton.setPosition((windowWidth - restartButton.getWidth()) / 2, restartY);
+        returnButton.setPosition((windowWidth - returnButton.getWidth()) / 2,
+                restartY - pauseGap - returnButton.getHeight());
+        mainMenuButton.setPosition((windowWidth - mainMenuButton.getWidth()) / 2,
+                levelBottom - bottomGap - mainMenuButton.getHeight());
     }
 
     // Main tells us where the mouse is
@@ -91,6 +118,16 @@ public class Hud {
     // True if a mouse click at (x, y) landed on the MENU button
     public boolean isMenuClicked(double x, double y) {
         return menuButton.contains(x, y);
+    }
+
+    // True if a mouse click at (x, y) landed on the RETURN button (only shown while paused)
+    public boolean isReturnClicked(double x, double y) {
+        return returnButton.contains(x, y);
+    }
+
+    // True if a mouse click at (x, y) landed on the RESTART button (only shown while paused)
+    public boolean isRestartClicked(double x, double y) {
+        return restartButton.contains(x, y);
     }
 
     // True if a mouse click at (x, y) landed on the MAIN MENU button (only shown while paused)
@@ -144,14 +181,34 @@ public class Hud {
         menuButton.draw(gc);
     }
 
-    // The MAIN MENU button of the PAUSED screen (draw it right after drawMessage)
+    // The three buttons of the PAUSED screen: RETURN, RESTART and MAIN MENU (draw them right after drawMessage)
+    public void drawPauseButtons(GraphicsContext gc) {
+        returnButton.update(mouseX, mouseY);
+        returnButton.draw(gc);
+        restartButton.update(mouseX, mouseY);
+        restartButton.draw(gc);
+        drawMainMenuButton(gc);
+    }
+
+    // The MAIN MENU button of the PAUSED screen
     public void drawMainMenuButton(GraphicsContext gc) {
         mainMenuButton.update(mouseX, mouseY);
         mainMenuButton.draw(gc);
     }
 
-    // Darkens the whole window and shows a big message, for example PAUSED or GAME OVER
+    // The PAUSED message: the same, but higher up than the middle of the window,
+    // so the three buttons fit under it (CHANGE the 120 to move it up or down)
+    public void drawPauseMessage(GraphicsContext gc, String title, String subtitle) {
+        drawMessage(gc, title, subtitle, windowHeight / 2 - 120);
+    }
+
+    // Darkens the whole window and shows a big message in the middle, for example GAME OVER
     public void drawMessage(GraphicsContext gc, String title, String subtitle) {
+        drawMessage(gc, title, subtitle, windowHeight / 2);
+    }
+
+    // The same, with the message centred at the height centreY
+    private void drawMessage(GraphicsContext gc, String title, String subtitle, double centreY) {
         gc.save();
 
         gc.setFill(Color.rgb(0, 0, 0, 0.65));
@@ -160,10 +217,62 @@ public class Hud {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(Color.WHITE);
         gc.setFont(Font.font("Press Start 2P", 28));
-        gc.fillText(title, windowWidth / 2, windowHeight / 2 - 10);
+        gc.fillText(title, windowWidth / 2, centreY - 10);
 
         gc.setFont(Font.font("Press Start 2P", 10));
-        gc.fillText(subtitle, windowWidth / 2, windowHeight / 2 + 25);
+        gc.fillText(subtitle, windowWidth / 2, centreY + 25);
+
+        gc.restore();
+    }
+
+    // ---- The [J] key hints (drawn inside the level, in level coordinates) ----
+    // Every level uses these two methods, so all the hints look the same
+
+    // Draws "[J] text" centred above the given box
+    public static void drawKeyPrompt(GraphicsContext gc, String text, Rectangle2D over) {
+        double boxY = Math.max(PROMPT_TOP_LIMIT, over.getMinY() - keyPromptHeight() - PROMPT_GAP);
+        drawKeyPromptAt(gc, text, over.getMinX() + over.getWidth() / 2, boxY);
+    }
+
+    // Same hint, but centred BELOW the given box
+    // (used when something else, like a speech bubble, already sits above it)
+    public static void drawKeyPromptBelow(GraphicsContext gc, String text, Rectangle2D under) {
+        drawKeyPromptAt(gc, text, under.getMinX() + under.getWidth() / 2, under.getMaxY() + PROMPT_GAP);
+    }
+
+    private static double keyPromptHeight() {
+        return PROMPT_KEY_SIZE + PROMPT_PAD_Y * 2;
+    }
+
+    // Draws the hint with its top edge at boxY, centred on centerX
+    private static void drawKeyPromptAt(GraphicsContext gc, String text, double centerX, double boxY) {
+        // Box size: padding + key + gap + text + padding
+        double textWidth = text.length() * PROMPT_FONT_SIZE;
+        double boxWidth = PROMPT_PAD_X + PROMPT_KEY_SIZE + PROMPT_PAD_X + textWidth + PROMPT_PAD_X;
+        double boxX = centerX - boxWidth / 2;
+
+        double keyX = boxX + PROMPT_PAD_X;
+        double keyY = boxY + PROMPT_PAD_Y;
+        double textBaseline = keyY + PROMPT_KEY_SIZE - 2;
+
+        gc.save();
+        gc.setFont(Font.font("Press Start 2P", PROMPT_FONT_SIZE));
+
+        // Dark see-through rounded box
+        gc.setFill(Color.rgb(0, 0, 0, 0.7));
+        gc.fillRoundRect(boxX, boxY, boxWidth, keyPromptHeight(), 6, 6);
+
+        // White key cap with a dark "J"
+        gc.setFill(Color.WHITE);
+        gc.fillRoundRect(keyX, keyY, PROMPT_KEY_SIZE, PROMPT_KEY_SIZE, 3, 3);
+        gc.setFill(Color.rgb(20, 24, 36));
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText("J", keyX + PROMPT_KEY_SIZE / 2 + 0.5, textBaseline);
+
+        // White label next to the key
+        gc.setFill(Color.WHITE);
+        gc.setTextAlign(TextAlignment.LEFT);
+        gc.fillText(text, keyX + PROMPT_KEY_SIZE + PROMPT_PAD_X, textBaseline);
 
         gc.restore();
     }
