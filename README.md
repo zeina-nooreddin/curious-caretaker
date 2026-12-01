@@ -27,15 +27,17 @@ The game uses an extensible entity-based architecture where core interaction loo
 ```text
 src/curiouscaretaker/
 ├── Main.java              # Window and game loop only
-├── core/                  # InputHandler, SoundManager
-├── level/                 # Level, LevelBuilder
-├── ui/                    # Hud, StartMenu, DialogueManager, Dialogues
-├── entities/              # Player, Item, Collectable, DropZone, Hazard
-├── fonts/                 # Pixel font
-├── playerSprites/         # Player animations
-├── itemSprites/           # Pick-up item images
+├── core/                  # InputHandler, SoundManager, PlayerData (accounts + saved scores)
+├── level/                 # Level (the rules), GardenLevel, WardLevel, SpaceLevel (levels with special rules), LevelBuilder (what goes where)
+├── ui/                    # Hud (top bar, pause screen, [J] hints), StartMenu (login, levels, scores), DialogueManager, Dialogues
+├── entities/              # Player, Item, Collectable, DropZone, Patient, Hazard
+├── playerSprites/         # Player animations and dialogue portraits
+├── uiSprites/             # Buttons, hearts, speech bubble and the pixel font
+│   └── captcha/           # Pictures for the "prove you are an alien" login check
+├── sounds/                # Menu and level music, hurt sound
 └── levelSprites/          # One folder per level: background + its sprites
     ├── cyber/
     ├── garden/
-    └── ward/
+    ├── ward/
+    └── space/
 ```
