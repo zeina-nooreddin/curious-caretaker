@@ -323,8 +323,8 @@ public class Main extends Application {
                 }
 
                 // The game is frozen while paused, after a game over, or after winning
-                boolean complete = level.isComplete();
                 boolean failed = level.isFailed();
+                boolean complete = !failed && level.isComplete();
 
                 if (complete && !resultSaved) {
 
