@@ -105,14 +105,8 @@ public class SpaceLevel extends Level {
         player.setPosition(centreX + (PORTAL_X - bodyX) * moving,
                 centreY + (PORTAL_Y - bodyY) * moving);
         if (fading < 1) {
-            body = player.getBodyBounds();
-            double pivotX = body.getMinX() + body.getWidth() / 2;
-            double pivotY = body.getMinY() + body.getHeight() / 2;
             gc.save();
             gc.setGlobalAlpha(1 - fading);
-            gc.translate(pivotX, pivotY);
-            gc.scale(1 - fading, 1 - fading);
-            gc.translate(-pivotX, -pivotY);
             player.draw(gc);
             gc.restore();
         }
