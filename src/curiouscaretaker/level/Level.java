@@ -12,7 +12,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 
 // One playable level: its background, everything placed in it, and its rules
 // LevelBuilder decides WHAT goes in a level, this class decides HOW it behaves
@@ -39,9 +38,6 @@ public class Level {
 
     // Hazards (oil spills...): stepping on one costs the player a heart
     private ArrayList<Hazard> hazards = new ArrayList<>();
-
-    // The hazards the player is standing on right now, so each one hurts once per step-on
-    private HashSet<Hazard> touchingHazards = new HashSet<>();
 
     // Where the player appears, and the area inside the walls they can walk in
     private double startX = 0, startY = 0;
@@ -326,16 +322,18 @@ public class Level {
         player.loseHeart();
     }
 
-    // Each hazard hurts once every time the player steps onto it (standing still doesn't drain hearts)
+    // A hazard hurts whenever the player's feet are in it and the alien is not protected
+    // So stepping in costs a heart, and staying in costs another one every time the protection runs out
+    // (the alien blinks while it is protected, see Player.isProtected)
     private void checkHazards(Player player) {
+        if (player.isProtected()) {
+            return; // Still protected from the last hit
+        }
         Rectangle2D feet = getFeet(player);
         for (Hazard hazard : hazards) {
-            boolean standingOn = hazard.collidesWith(feet);
-            if (standingOn && !touchingHazards.contains(hazard)) {
-                touchingHazards.add(hazard); // Just stepped on it
-                registerMistake();
-            } else if (!standingOn) {
-                touchingHazards.remove(hazard); // Stepped off, so it can hurt again next time
+            if (hazard.collidesWith(feet)) {
+                registerMistake(); // The protection starts now, so two overlapping puddles never take two hearts at once
+                return;
             }
         }
     }

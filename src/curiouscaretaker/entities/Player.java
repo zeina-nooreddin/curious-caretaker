@@ -6,16 +6,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import java.util.List;
 
-
-/* NOTE (for Zeina):
-
-Level.start() already calls setBounds(minX, maxX, minY, maxY) for the player,
-using the walk area set with Level.setWalkArea(...) in LevelBuilder.
-Levels are 768 x 432 (Level.WIDTH / Level.HEIGHT), and the walk area must keep
-the player inside the walls on all four sides, not only the top.
-
-*/
-
 public class Player {
 
     // Position & speed of our player (level-local coordinates)
@@ -29,7 +19,10 @@ public class Player {
     private final int MAX_HEARTS = 3;
     private int hearts = MAX_HEARTS;
     private int hurtFrames = 0;                 // Counts down after losing a heart, makes the alien blink
-    private final int HURT_FRAMES = 60;         // How long the blinking lasts (60 frames = about 1 second)
+    private final int HURT_FRAMES = 75;         // How long the blinking lasts (45 frames = about 0.75 seconds)
+                                                // It is also the PROTECTION time: while it is running, puddles can't hurt again
+                                                // Make the number smaller for a shorter blink and protection, bigger for longer
+    private boolean frozen = false;             // True while the game is paused or a dialogue is open (the blink waits too)
 
     // How big the alien is drawn: 1.0 = the PNG at its own size, 1.3 = 30% bigger
     private final double SCALE = 1.3;
@@ -141,7 +134,8 @@ public class Player {
         boolean isMoving = false; // By default, the player is idle
         String oldFacing = facing; // Making note of the previous direction
 
-        if (hurtFrames > 0) hurtFrames--; // The blinking after losing a heart slowly runs out
+        frozen = false; // update only runs while the game is really being played
+        if (hurtFrames > 0) hurtFrames--; // The blinking (and the protection) after losing a heart slowly runs out
 
         // One if-statement per key: Each one checks that the next step stays inside the walkable area
         // It also checks that the player is not being blocked by an item by using the isBlocked() method
@@ -196,6 +190,7 @@ public class Player {
         walkTimer = 0;
         stepState = 1;
         setIdleSprite();
+        frozen = true; // The alien stays fully visible meanwhile, and the blink carries on afterwards
     }
 
     // Swaps between the left and right leg sprites while walking
@@ -261,6 +256,12 @@ public class Player {
         hurtFrames = HURT_FRAMES;
     }
 
+    // True for a short time after losing a heart (HURT_FRAMES): the level doesn't let puddles take another heart meanwhile
+    // (the alien blinks during this time, so you can see it is protected)
+    public boolean isProtected() {
+        return hurtFrames > 0;
+    }
+
     // Gives back one heart (never above the maximum), for a pick-up that heals
     public void gainHeart() {
         if (hearts < MAX_HEARTS) {
@@ -283,7 +284,8 @@ public class Player {
     // Creating a "draw" method to render our player
     public void draw(GraphicsContext gc) {
         // While hurt, skip drawing every few frames so the alien blinks
-        if (hurtFrames > 0 && (hurtFrames / 5) % 2 == 0) {
+        // (not while the game is paused or a dialogue is open: then the alien must always be visible)
+        if (hurtFrames > 0 && !frozen && (hurtFrames / 5) % 2 == 0) {
             return;
         }
         gc.drawImage(currentSprite, x, y, spriteWidth, spriteHeight);

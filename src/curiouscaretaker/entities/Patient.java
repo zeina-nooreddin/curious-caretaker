@@ -8,11 +8,6 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
-/**
- *
- * @author Zeina Noor Eddin
- */
-
 // A patient lying in a hospital bed. It is a DropZone that accepts one supply (its "need")
 //  1. At their own time they call for help: they glow green (just the patient, not the bed)
 //     (patients call at different times, so several of them can be waiting at once)

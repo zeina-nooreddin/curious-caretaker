@@ -10,7 +10,8 @@ import javafx.scene.canvas.GraphicsContext;
 
 // The garden level: the alien carries a bucket over their head the whole time
 //  - empty bucket + next to the well  -> J fills it
-//  - full bucket  + next to a wilted plant -> J waters it: the plant blooms and the bucket is empty again
+//  - full bucket  + next to a wilted plant -> J waters it and the bucket is empty again
+//    (a plant needs several waterings: LevelBuilder.WATERINGS. It blooms after the last one)
 // The level is complete when every plant has bloomed (each plant is a DropZone, so Level's isComplete() works as is)
 // Everything else (walking, furniture, puddles that cost hearts, the timer, drawing by depth) comes from Level
 public class GardenLevel extends Level {
@@ -74,7 +75,7 @@ public class GardenLevel extends Level {
 
         DropZone plant = wiltedPlantInReach(player);
         if (plant != null) {
-            plant.deliver(bucket);  // The plant takes the water: it counts as complete and shows its bloomed picture
+            plant.deliver(bucket);  // The plant takes the water: one more watering counted (after the last one it blooms)
             bucket.setFull(false);  // Back to the well for more
         }
     }
@@ -97,9 +98,10 @@ public class GardenLevel extends Level {
     }
 
     // Draws this level's hint instead of the "Pick up" hints (there are no files on the floor here)
+    // Not once the level is complete: the last watering would otherwise leave its "Water" hint on the screen
     @Override
     protected void drawPrompts(GraphicsContext gc) {
-        if (promptText != null) {
+        if (promptText != null && !isComplete()) {
             Hud.drawKeyPrompt(gc, promptText, promptOver);
         }
     }

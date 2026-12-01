@@ -9,6 +9,7 @@ import curiouscaretaker.entities.Patient;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
+import javafx.scene.paint.Color;
 
 // Builds each level: decides what goes where. The rules live in Level
     public class LevelBuilder {
@@ -22,6 +23,18 @@ import javafx.scene.image.Image;
     // (the wilted and bloomed pictures are slightly different sizes, so this keeps them standing on the same spot)
     private static final double PLANT_WIDTH = 58;
     private static final double PLANT_HEIGHT = 64;
+
+    // How many buckets of water each plant needs before it blooms (1 = one trip to the well per plant)
+    // CHANGE THIS to make the garden longer: 2 = every plant needs two buckets (about twice as long)
+    private static final int WATERINGS = 1;
+
+    // The little squares above a wilted plant (only shown when a plant needs more than one bucket):
+    // one per watering it needs, blue for the ones it already got
+    private static final double PIP_SIZE = 5;
+    private static final double PIP_GAP = 2;
+    private static final Color PIP_BORDER = Color.rgb(15, 10, 30);
+    private static final Color PIP_EMPTY = Color.rgb(70, 60, 110);
+    private static final Color PIP_FULL = Color.rgb(90, 205, 255);
 
     // How wide the three folder icons are drawn in the cyber level (the height follows)
     // CHANGE THIS to make the folders bigger or smaller
@@ -108,21 +121,42 @@ import javafx.scene.image.Image;
 
     // ================= GARDEN (level 2) =================
 
-    // A plant: wilted until the player waters it, then it shows its bloomed picture
-    // It is a DropZone that accepts the bucket once, so Level counts it as complete when watered
+    // A plant: wilted until the player has watered it WATERINGS times, then it shows its bloomed picture
+    // It is a DropZone that accepts the bucket WATERINGS times, so Level counts it as complete after the last one
     // Like the bins, it's an anonymous subclass (Ch 15) that overrides draw()
     private static DropZone plant(double x, double y, String wiltedFile, String bloomedFile) {
         final Image wilted = image(GARDEN + wiltedFile + ".png");
         final Image bloomed = image(GARDEN + bloomedFile + ".png");
-        return new DropZone(x, y, PLANT_WIDTH, PLANT_HEIGHT, "bucket", "Plant", 1) {
+        return new DropZone(x, y, PLANT_WIDTH, PLANT_HEIGHT, "bucket", "Plant", WATERINGS) {
             @Override
             public void draw(GraphicsContext gc) {
                 Image sprite = isComplete() ? bloomed : wilted;
                 Rectangle2D b = getBounds();
-                gc.drawImage(sprite, b.getMinX() + (b.getWidth() - sprite.getWidth()) / 2,
-                        b.getMaxY() - sprite.getHeight());
+                double spriteTop = b.getMaxY() - sprite.getHeight();
+                gc.drawImage(sprite, b.getMinX() + (b.getWidth() - sprite.getWidth()) / 2, spriteTop);
+
+                // Still thirsty and needs more than one bucket: show how many it has had so far
+                // (the squares disappear when it blooms)
+                if (!isComplete() && getRequiredCount() > 1) {
+                    drawWaterings(gc, b, spriteTop, getDeliveredCount(), getRequiredCount());
+                }
             }
         };
+    }
+
+    // Draws a row of small squares just above the plant's picture: 'needed' squares, the first 'got' of them blue
+    private static void drawWaterings(GraphicsContext gc, Rectangle2D plantBox, double spriteTop, int got, int needed) {
+        double rowWidth = needed * PIP_SIZE + (needed - 1) * PIP_GAP;
+        double startX = Math.round(plantBox.getMinX() + (plantBox.getWidth() - rowWidth) / 2);
+        double y = Math.round(spriteTop - PIP_SIZE - 3);
+
+        for (int i = 0; i < needed; i++) {
+            double px = startX + i * (PIP_SIZE + PIP_GAP);
+            gc.setFill(PIP_BORDER); // A dark outline, so the square stays readable on the busy background
+            gc.fillRect(px - 1, y - 1, PIP_SIZE + 2, PIP_SIZE + 2);
+            gc.setFill(i < got ? PIP_FULL : PIP_EMPTY);
+            gc.fillRect(px, y, PIP_SIZE, PIP_SIZE);
+        }
     }
 
     // A puddle (oil or sludge): stepping in it costs a heart (Level handles that)
@@ -150,32 +184,48 @@ import javafx.scene.image.Image;
         level.setPlayerStart(360, 265);
 
         // The well: walk up to it with an empty bucket and press J to fill it
+        // It stands at the top, a bit right of the middle, so the plants on the far left are the longest walk
         level.setWell(new Item("well", GARDEN + "well.png", 393, 0, 140)); // 140 = how wide it is drawn
 
         // Barrels: plain furniture, they only block the player
-        level.add(new Item("furniture", GARDEN + "barrelSkull.png", 154, 51, 44));
-        level.add(new Item("furniture", GARDEN + "barrelDrop.png", 400, 179, 46));
+        // One in the top right corner, and one in the middle of the level, an obstacle to steer around
+        // (the middle one stands right of the line from where you start up to the well, so it never blocks the well)
+        level.add(new Item("furniture", GARDEN + "barrelDrop.png", 676, 36, 46));
+        level.add(new Item("furniture", GARDEN + "barrelSkull.png", 443, 224, 44));
 
-        // Puddles: oil and glowing sludge, each step into one costs a heart
-        level.add(puddle("oilSpill2", 241, 66));
-        level.add(puddle("oilSpill1", 121, 124));
-        level.add(puddle("oilSpill1", 613, 202));
-        level.add(puddle("oilSpill2", 410, 325));
-        level.add(puddle("sludge", 551, 79));
-        level.add(puddle("sludge", 300, 215)); // Centre pool: kept away from the plant on its left so you can walk between them
-        level.add(puddle("sludge", 103, 321));
+        // Puddles: oil and glowing sludge (the green acid), each step into one costs a heart
+        // They lie BESIDE the walking routes, never on them: a careless turn or a cut corner costs a heart,
+        // but the way to a plant is never blocked. The area under the well is kept clear on purpose,
+        // because you pass it on every single trip
+        // The oil spills in the open middle are the real threat: you can always walk around them, but you have to steer
+        level.add(puddle("sludge", 144, 74));  // Left block, between the top plants
+        level.add(puddle("oilSpill1", 308, 154)); // Middle, just left of the line from where you start up to the well
+        level.add(puddle("oilSpill1", 545, 123)); // Right of the well, below the top right plant
+        level.add(puddle("oilSpill2", 141, 258)); // Left block, between the lower plants
+        level.add(puddle("sludge", 570, 250));    // Right side, between the right-hand plants
+        level.add(puddle("sludge", 286, 308));    // Left of where you start, a bit above the bottom edge
+        level.add(puddle("oilSpill1", 410, 345)); // Bottom, right of where you start
 
         // Plants: x, y, wilted picture, bloomed picture
-        // The level is complete when all 9 have been watered
-        level.add(plant(63, 155, "plantWilted1", "flowerPurple"));
-        level.add(plant(215, 133, "plantWilted2", "flowerWhite"));
-        level.add(plant(63, 234, "plantWiltedBrown", "grassBlue"));
-        level.add(plant(480, 198, "plantWilted3", "flowerPurple"));
-        level.add(plant(667, 114, "plantWilted1", "mushrooms"));
-        level.add(plant(214, 298, "plantWilted2", "mushrooms"));
-        level.add(plant(298, 318, "plantWiltedBrown", "grassBlue"));
-        level.add(plant(565, 299, "plantWilted3", "flowerWhite"));
-        level.add(plant(650, 298, "plantWiltedBrown", "grassBlue")); // Bottom-right corner
+        // 12 plants that each need WATERINGS buckets of water (one trip from the well to a plant and back per bucket)
+        // The level is complete when every plant has bloomed
+        // To move one: change its x or y. Keep the gaps between plants at least ~40 pixels so the alien can walk through
+        // Left block, with the oil spills in between them
+        level.add(plant(48, 66, "plantWilted1", "flowerPurple"));
+        level.add(plant(86, 156, "plantWiltedBrown", "grassBlue"));
+        level.add(plant(201, 152, "plantWilted3", "mushrooms"));
+        level.add(plant(48, 238, "plantWilted2", "flowerWhite"));
+        level.add(plant(99, 324, "plantWilted3", "mushrooms"));
+        level.add(plant(201, 324, "plantWiltedBrown", "grassBlue"));
+        // Top, one on each side of the well (these two are the quickest to water)
+        level.add(plant(294, 35, "plantWilted2", "flowerWhite"));
+        level.add(plant(597, 41, "plantWilted1", "flowerPurple"));
+        // Right edge, below the top right barrel
+        level.add(plant(668, 140, "plantWilted2", "mushrooms"));
+        level.add(plant(668, 234, "plantWiltedBrown", "grassBlue"));
+        // Bottom right, right of where you start
+        level.add(plant(502, 324, "plantWilted3", "flowerPurple"));
+        level.add(plant(599, 312, "plantWilted1", "flowerWhite"));
 
         return level;
     }

@@ -106,7 +106,7 @@ public class Dialogues {
     public static final List<Line> CYBER_INTRO = Arrays.asList(
             alien("Woahhh! Where am I? So many glowing boxes!", "surprised"),
 
-            system("Welcome, little alien!! You have entered the corrupted mainframe!!"),
+            system("Welcome, little alien! You have entered the corrupted mainframe!!"),
 
             alien("Corrupted?! Oh no! What happened here?", "sad"),
 
@@ -114,18 +114,20 @@ public class Dialogues {
 
             alien("Ooo! Can I help sort these files and fix everything?", "happy"),
 
-            system("Certainly! Follow these steps to restore the mainframe."),
+            system("Certainly! Follow these instructions to restore the mainframe."),
+            
+            system("You must collect all the files and place them in the correct bins."),
 
-            file("STEP 1: Collect important files and place them in the SAVE BIN.",
-                    "filePhoto.png"),
+            file("Safe files should be placed in the SAVE BIN.",
+                    "SafeFile.png"),
 
-            file("STEP 2: Collect unneeded files and place them in the RECYCLE BIN.",
-                    "fileBinder.png"),
+            file("Corrupted files should be placed in the RECYCLE BIN.",
+                    "DamagedFile.png"),
 
-            file("STEP 3: Collect harmful files and place them in the BIOHAZARD BIN.",
-                    "fileCorrupted.png"),
+            file("Harmful files should be placed in the BIOHAZARD BIN.",
+                    "CorruptedFile.png"),
 
-            system("STEP 4: Use the WASD to move and J to interact."),
+            system("You must use WASD to move and J to interact."),
 
             system("Be careful! Wrong deliveries cost one heart."),
 
@@ -133,16 +135,22 @@ public class Dialogues {
     );
     
         // =====================================================
-    //  SECRET LEVEL (space): the alien's thoughts (placeholder text: replace it with your real story)
+    //  SECRET LEVEL (space): the alien's thoughts
     // =====================================================
 
     public static final List<Line> SPACE_INTRO = Arrays.asList(
-            alien("So this is what's out here...", "surprised"),
-            alien("Files, flowers, patients. I looked after all of it.", "happy"),
-            alien("I only came to look around, you know."),
-            alien("But everyone needed someone to care for them."),
-            alien("Maybe that's why I'm so curious about this place.", "happy"),
-            alien("Time to float home... for now.", "sad")
+            alien("Hmm... So that's what helping others is like!", "surprised"),
+            alien("In the mainframe, I fixed something broken. It felt wonderful!", "happy"),
+            alien("In the garden, the plants grew again, like they were saying thank you.", "happy"),
+            alien("And the patients... they smiled at me.", "happy"),
+            alien("I'm only this big, hehe! But I was big enough to help!", "happy"),
+            alien("I only came to see what humanity was like..."),
+            alien("But every little thing I did made someone's day a bit brighter.", "happy"),
+            alien("I felt my own heart get brighter too!", "happy"),
+            alien("Turns out, a thank you is the best treasure in the galaxy!", "surprised"),
+            alien("Maybe that's why I'm so curious about this place!", "surprised"),
+            alien("I came to learn about life, and I learned about kindness instead.", "happy"),
+            alien("It's time for me to float home... I can't wait to tell all of my friends!", "happy")
     );
 
     public static final List<Line> CYBER_WRONG_BIN = Arrays.asList(
@@ -151,9 +159,9 @@ public class Dialogues {
     );
 
     public static final List<Line> CYBER_DONE = Arrays.asList(
-            system("Mainframe restored! All files have been sorted."),
+            system("The mainframe has been restored! All files are now sorted."),
             alien("Yippee! We made this place safe again!", "happy"),
-            alien("Even a tiny alien can make a big difference hahaS!", "happy")
+            alien("Even a tiny alien can make a big difference, hahas!", "happy")
     );
 
     public static final List<Line> GARDEN_INTRO = Arrays.asList(
@@ -165,17 +173,13 @@ public class Dialogues {
 
             alien("Oh nooo! Poor little plant babies!", "sad"),
 
-            system("You must help restore the garden by following these steps."),
+            system("You must help restore the garden by following these instructions."),
 
-            system("STEP 1: Find the thirsty plants that need water."),
+            system("Find the thirsty plants that need water."),
 
-            system("STEP 2: Collect water and bring it to the thirsty plants."),
+            system("Fill up your water bucket and bring it to the thirsty plants."),
 
-            system("STEP 3: Collect waste and place it in the recycling bins."),
-
-            system("STEP 4: Use the WASD to move and J to interact."),
-
-            system("STEP 5: Avoid oil spills! They will cost you one heart."),
+            system("Be careful! Avoid the oil spills, they will cost you one heart."),
 
             alien("Don't worry, little leaves! I'm here!", "happy")
     );
@@ -188,11 +192,6 @@ public class Dialogues {
     public static final List<Line> GARDEN_WATERED = Arrays.asList(
             alien("Look at youuu! You're growing again!", "happy"),
             alien("Hehe! Such a happy little plant!", "happy")
-    );
-
-    public static final List<Line> GARDEN_WASTE = Arrays.asList(
-            alien("Huh? Trash in such a pretty place?", "surprised"),
-            alien("Not on my watch! Recycle time!", "happy")
     );
 
     public static final List<Line> GARDEN_OIL = Arrays.asList(
@@ -220,64 +219,17 @@ public class Dialogues {
 
             doctor("Of course! Every little bit of help matters."),
 
-            doctor("Follow these steps to help our patients."),
+            doctor("Follow these instructions to help our patients."),
 
-            doctor("STEP 1: Approach each patient and listen to their needs."),
+            doctor("Approach each patient and listen to their needs."),
 
-            doctor("STEP 2: Find the medical supplies assigned to them."),
+            doctor("Find the medical supplies assigned to them."),
 
-            doctor("STEP 3: Bring the correct supplies to each patient."),
+            doctor("Bring the correct supplies to each patient."),
 
-            doctor("STEP 4: Use the WASD to move and J to interact."),
-
-            doctor("STEP 5: Be careful! Wrong deliveries cost one heart."),
+            doctor("Be careful! Wrong deliveries cost one heart."),
 
             alien("Helper Alien reporting for duty!", "happy")
-    );
-
-    public static final List<Line> GRANDMA_ASK = Arrays.asList(
-            grandma("Oh, hello, sweetheart! Aren't you a curious little thing?"),
-            alien("Hehe! Hello, Grandma! Are you okay?", "happy"),
-            grandma("Oh dear, my throat feels terribly dry."),
-            grandma("The doctor said I could have some water."),
-            alien("Oh nooo! I'll bring you some right away!", "surprised"),
-            grandma("Thank you, darling. You're very thoughtful.")
-    );
-
-    public static final List<Line> GRANDMA_THANKS = Arrays.asList(
-            grandma("Oh, that's much better, dear. Thank you!"),
-            alien("Yayyy! Grandma smiles are the best!", "happy")
-    );
-
-    public static final List<Line> KID_ASK = Arrays.asList(
-            kid("Owww! I fell while playing!"),
-            alien("Eeeek! What's wrong, tiny human?!", "surprised"),
-            kid("My arm hurts! I don't like hospitals!"),
-            alien("Aww! Don't worry, I'll help you!", "sad"),
-            kid("Are you really an alien? Do you have magic?"),
-            alien("Hehe! No magic! Just two helpful hands!", "happy"),
-            kid("The doctor said I need an ice pack."),
-            alien("One chilly ice pack coming right up!", "happy")
-    );
-
-    public static final List<Line> KID_THANKS = Arrays.asList(
-            kid("Yay! Thank you, little alien!"),
-            alien("Hehe! Another happy little human!", "happy")
-    );
-
-    public static final List<Line> MAN_ASK = Arrays.asList(
-            man("Hey, little guy. You work here?"),
-            alien("Kind of! I'm the clinic's newest helper!", "happy"),
-            man("Well, I could really use your help."),
-            man("The doctor has my treatment instructions."),
-            alien("Ooo! What supplies do you need?", "surprised"),
-            man("Could you check with the doctor for me?"),
-            alien("Mission accepted! One special delivery!", "happy")
-    );
-
-    public static final List<Line> MAN_THANKS = Arrays.asList(
-            man("Thanks, buddy. You've been a great help."),
-            alien("Hehe! Helping humans is my new favorite hobby!", "happy")
     );
 
     public static final List<Line> HOSPITAL_WRONG_ITEM = Arrays.asList(
