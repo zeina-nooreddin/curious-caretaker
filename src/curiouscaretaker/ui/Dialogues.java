@@ -2,26 +2,13 @@ package curiouscaretaker.ui;
 
 import java.util.Arrays;
 import java.util.List;
-
 import curiouscaretaker.ui.DialogueManager.Line;
 
-// All the dialogue in the game lives here, grouped by level, so Main and the entities stay clean
-// DialogueManager only DISPLAYS a conversation, this file only STORES them
-//
-// To play a conversation:  dialogue.startDialogue(Dialogues.CYBER_INTRO);
-// To add a conversation:   copy one of the lists below, rename it, and change the lines
 public class Dialogues {
 
-    // This class only holds data, so nobody should create an object from it
     private Dialogues() {
     }
 
-    // ---- Shortcuts so each line is short to write ----
-    // alien("Hello!")            -> Alien with the default (happy) face
-    // alien("Hello!", "sad")     -> Alien with a chosen face: "happy", "sad" or "surprised"
-    // system("Hello!")           -> the computer / system voice (no portrait)
-    // doctor("Hello!")           -> Doctor (no portrait)
-    // Need another speaker? Copy one of these and change the name
     private static Line alien(String text) {
         return new Line("Alien", text);
     }
@@ -38,16 +25,54 @@ public class Dialogues {
         return new Line("Doctor", text);
     }
 
-    // =====================================================
-    //  CYBER LEVEL
-    // =====================================================
+    private static Line grandma(String text) {
+        return new Line("Grandma", text);
+    }
 
-    // Plays when the level starts (placeholder text: replace it with your real story)
+    private static Line kid(String text) {
+        return new Line("Kid", text);
+    }
+
+    private static Line man(String text) {
+        return new Line("Man", text);
+    }
+
+    private static Line file(String text, String imageName) {
+        return new Line(
+                "System",
+                text,
+                "happy",
+                "/curiouscaretaker/levelSprites/cyber/" + imageName
+        );
+    }
+
     public static final List<Line> CYBER_INTRO = Arrays.asList(
-            alien("Whoa... what is this place?", "surprised"),
-            system("Welcome, caretaker. The files here are a mess."),
-            alien("I can sort them! Where do they go?", "happy"),
-            system("Put each file in the correct bin. Wrong bins cost you a heart.")
+            alien("Woahhh! Where am I? So many glowing boxes!", "surprised"),
+
+            system("Welcome, little alien!! You have entered the corrupted mainframe!!"),
+
+            alien("Corrupted?! Oh no! What happened here?", "sad"),
+
+            system("Harmful files have disrupted the system..."),
+
+            alien("Ooo! Can I help sort these files and fix everything?", "happy"),
+
+            system("Certainly! Follow these steps to restore the mainframe."),
+
+            file("STEP 1: Collect important files and place them in the SAVE BIN.",
+                    "filePhoto.png"),
+
+            file("STEP 2: Collect unneeded files and place them in the RECYCLE BIN.",
+                    "fileBinder.png"),
+
+            file("STEP 3: Collect harmful files and place them in the BIOHAZARD BIN.",
+                    "fileCorrupted.png"),
+
+            system("STEP 4: Use the WASD to move and J to interact."),
+
+            system("Be careful! Wrong deliveries cost one heart."),
+
+            alien("Hehe! I'm ready to save the day!", "happy")
     );
     
         // =====================================================
@@ -63,51 +88,151 @@ public class Dialogues {
             alien("Time to float home... for now.", "sad")
     );
 
-    // Said when the player puts a file in the wrong bin
     public static final List<Line> CYBER_WRONG_BIN = Arrays.asList(
-            system("That file doesn't belong there."),
-            alien("Oops! I'll try again.", "sad")
+            system("Incorrect bin! One heart has been lost."),
+            alien("Aww, my little heart! I'll be more careful.", "sad")
     );
 
-    // Plays when every file is sorted
     public static final List<Line> CYBER_DONE = Arrays.asList(
-            system("All files sorted. Well done, caretaker!"),
-            alien("That was fun!")
+            system("Mainframe restored! All files have been sorted."),
+            alien("Yippee! We made this place safe again!", "happy"),
+            alien("Even a tiny alien can make a big difference hahaS!", "happy")
     );
 
-    // =====================================================
-    //  PLANTS LEVEL
-    // =====================================================
+    public static final List<Line> GARDEN_INTRO = Arrays.asList(
+            alien("Ooo! Pretty plants! Wait... why so gloomy?", "surprised"),
 
-    // (add the plants conversations here)
+            system("Welcome to the Garden Dimension, cute little alien!"),
 
-    // =====================================================
-    //  HOSPITAL LEVEL
-    // =====================================================
+            system("Pollution has damaged this beautiful garden..."),
 
-    // Plays when the level starts
+            alien("Oh nooo! Poor little plant babies!", "sad"),
+
+            system("You must help restore the garden by following these steps."),
+
+            system("STEP 1: Find the thirsty plants that need water."),
+
+            system("STEP 2: Collect water and bring it to the thirsty plants."),
+
+            system("STEP 3: Collect waste and place it in the recycling bins."),
+
+            system("STEP 4: Use the WASD to move and J to interact."),
+
+            system("STEP 5: Avoid oil spills! They will cost you one heart."),
+
+            alien("Don't worry, little leaves! I'm here!", "happy")
+    );
+
+    public static final List<Line> GARDEN_PLANT = Arrays.asList(
+            alien("Aww, this little plant looks thirsty!", "sad"),
+            alien("Let's find it some water!", "happy")
+    );
+
+    public static final List<Line> GARDEN_WATERED = Arrays.asList(
+            alien("Look at youuu! You're growing again!", "happy"),
+            alien("Hehe! Such a happy little plant!", "happy")
+    );
+
+    public static final List<Line> GARDEN_WASTE = Arrays.asList(
+            alien("Huh? Trash in such a pretty place?", "surprised"),
+            alien("Not on my watch! Recycle time!", "happy")
+    );
+
+    public static final List<Line> GARDEN_OIL = Arrays.asList(
+            alien("Eek! Sticky stuff! That was a bad idea!", "sad")
+    );
+
+    public static final List<Line> GARDEN_DONE = Arrays.asList(
+            system("The garden is recovering! Balance has been restored."),
+            alien("Hehe! Look at all these happy plants!", "happy"),
+            alien("Taking care of a world makes my heart grow too!", "happy")
+    );
+
     public static final List<Line> HOSPITAL_INTRO = Arrays.asList(
-            alien("Where am I? This place looks strange...", "surprised"),
-            doctor("Welcome to the clinic! We need your help."),
-            alien("What can I do to help?", "happy"),
-            doctor("Please deliver the correct medicine to each patient.")
+            alien("Woahhh! Why are so many humans lying down?", "surprised"),
+
+            doctor("Welcome to our clinic, little traveler!"),
+
+            doctor("We've had so many patients today..."),
+
+            alien("Oh no! Are they all feeling yucky?", "sad"),
+
+            doctor("I'm afraid so. We could use some help."),
+
+            alien("I have two tiny hands! Will those work? Hehe!", "happy"),
+
+            doctor("Of course! Every little bit of help matters."),
+
+            doctor("Follow these steps to help our patients."),
+
+            doctor("STEP 1: Approach each patient and listen to their needs."),
+
+            doctor("STEP 2: Find the medical supplies assigned to them."),
+
+            doctor("STEP 3: Bring the correct supplies to each patient."),
+
+            doctor("STEP 4: Use the WASD to move and J to interact."),
+
+            doctor("STEP 5: Be careful! Wrong deliveries cost one heart."),
+
+            alien("Helper Alien reporting for duty!", "happy")
     );
 
-    // EXAMPLE patient: what they say before and after the player helps them
-    // Replace the text and rename these for your real patients
-    public static final List<Line> BURN_PATIENT_ASK = Arrays.asList(
-            doctor("Ouch! My arm got burned."),
-            alien("Oh no! I'll find something to cool it down.", "sad")
+    public static final List<Line> GRANDMA_ASK = Arrays.asList(
+            grandma("Oh, hello, sweetheart! Aren't you a curious little thing?"),
+            alien("Hehe! Hello, Grandma! Are you okay?", "happy"),
+            grandma("Oh dear, my throat feels terribly dry."),
+            grandma("The doctor said I could have some water."),
+            alien("Oh nooo! I'll bring you some right away!", "surprised"),
+            grandma("Thank you, darling. You're very thoughtful.")
     );
 
-    public static final List<Line> BURN_PATIENT_THANKS = Arrays.asList(
-            doctor("That feels so much better. Thank you!"),
-            alien("Happy to help!")
+    public static final List<Line> GRANDMA_THANKS = Arrays.asList(
+            grandma("Oh, that's much better, dear. Thank you!"),
+            alien("Yayyy! Grandma smiles are the best!", "happy")
     );
 
-    // Said when the player brings the wrong medicine
+    public static final List<Line> KID_ASK = Arrays.asList(
+            kid("Owww! I fell while playing!"),
+            alien("Eeeek! What's wrong, tiny human?!", "surprised"),
+            kid("My arm hurts! I don't like hospitals!"),
+            alien("Aww! Don't worry, I'll help you!", "sad"),
+            kid("Are you really an alien? Do you have magic?"),
+            alien("Hehe! No magic! Just two helpful hands!", "happy"),
+            kid("The doctor said I need an ice pack."),
+            alien("One chilly ice pack coming right up!", "happy")
+    );
+
+    public static final List<Line> KID_THANKS = Arrays.asList(
+            kid("Yay! Thank you, little alien!"),
+            alien("Hehe! Another happy little human!", "happy")
+    );
+
+    public static final List<Line> MAN_ASK = Arrays.asList(
+            man("Hey, little guy. You work here?"),
+            alien("Kind of! I'm the clinic's newest helper!", "happy"),
+            man("Well, I could really use your help."),
+            man("The doctor has my treatment instructions."),
+            alien("Ooo! What supplies do you need?", "surprised"),
+            man("Could you check with the doctor for me?"),
+            alien("Mission accepted! One special delivery!", "happy")
+    );
+
+    public static final List<Line> MAN_THANKS = Arrays.asList(
+            man("Thanks, buddy. You've been a great help."),
+            alien("Hehe! Helping humans is my new favorite hobby!", "happy")
+    );
+
     public static final List<Line> HOSPITAL_WRONG_ITEM = Arrays.asList(
-            doctor("Hmm, that doesn't seem right."),
-            alien("Oops! Let me try again.", "surprised")
+            doctor("Hmm, that's not the correct supply."),
+            alien("Oopsie! Let me try again!", "surprised")
+    );
+
+    public static final List<Line> HOSPITAL_DONE = Arrays.asList(
+            doctor("Wonderful work! Every patient received help."),
+            alien("Really?! I helped all of them?", "surprised"),
+            doctor("You certainly did. You have a very kind heart."),
+            alien("Hehe! Helping others makes me so happy!", "happy"),
+            alien("Maybe being a caretaker is what I'm meant to be!", "happy")
     );
 }
