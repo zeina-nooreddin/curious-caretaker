@@ -59,8 +59,10 @@ public class Main extends Application {
     private boolean paused = false;
     private boolean resultSaved = false;   // So a win is only saved to the menu once
     private int lastHearts;                // The player's hearts last frame, to notice when one is lost (hurt sound)
-    private boolean endingShown = false; // So the "level complete" conversation only opens once
-    private boolean mistakeShown = false; // So the "you got hurt" conversation only opens once per level (for the first mistake)
+    // Prevent the level-complete conversation from opening more than once.
+    private boolean endingShown = false;
+    // Remember whether this level has already shown its first-mistake reaction.
+    private boolean mistakeShown = false;
 
     private StartMenu menu;
     private DialogueManager dialogue;
@@ -150,6 +152,7 @@ public class Main extends Application {
     // The conversation that plays when the player makes a mistake and loses a heart (null = none)
     // Cyber: wrong bin. Garden: stepping in oil. Hospital: wrong supply
     // The text itself lives in Dialogues.java
+    // Pick the short heart-loss reaction that matches this level.
     private List<DialogueManager.Line> mistakeFor(int index) {
 
         switch (index) {
@@ -258,6 +261,7 @@ public class Main extends Application {
 
         // The dialogue box places itself along the bottom of the window
         // (made before the menu, because it also loads the pixel font the menu uses)
+        // DialogueManager draws the conversation box, faces, and styled text.
         dialogue = new DialogueManager(WIDTH, HEIGHT);
 
         // The hearts, the timer and the MENU button along the top of the window
@@ -349,6 +353,7 @@ public class Main extends Application {
 
                 lastNanos = currentNanoTime;
 
+                // Count a fresh Space press once so holding it won't skip all the lines.
                 boolean spaceJustPressed =
                         input.spacePressed && !previousSpace;
 
@@ -368,7 +373,7 @@ public class Main extends Application {
                     return;
                 }
 
-                // After the final speech, start the portal animation; completion waits for it.
+                // When the final speech closes, the secret level begins the portal animation.
                 if (level instanceof SpaceLevel && !paused && !dialogue.isActive()) {
                     ((SpaceLevel) level).finish();
                 }
@@ -387,6 +392,7 @@ public class Main extends Application {
                 }
 
                 // A win opens the ending conversation first: the LEVEL COMPLETE message waits until it is closed
+                // Let any conversation already on screen finish before showing the level ending.
                 if (complete && !endingShown && !dialogue.isActive()) {
 
                     endingShown = true;
@@ -421,6 +427,7 @@ public class Main extends Application {
                     boolean hurtByPlayer = level.getMistakes() > mistakesBefore;
 
                     // Hospital: a conversation opens when the player talks to a patient or finishes treating one
+                    // The hospital reports who spoke or was treated; Main chooses their dialogue.
                     if (level instanceof WardLevel) {
                         WardLevel ward = (WardLevel) level;
                         Patient talkedTo = ward.takeTalkedPatient();
@@ -443,7 +450,7 @@ public class Main extends Application {
                     if (!dialogue.isActive()) {
                         level.addTime(seconds); // Patient clocks wait while their conversation is open.
                     }
-                    // The first mistake of a level gets a short conversation (wrong bin, oil spill or wrong supply)
+                    // Show one short reaction for the first mistake in each level, unless it is game over.
                     // Not on the last heart (the GAME OVER message takes over) and not over another conversation
                     // To show it for EVERY mistake, remove the "!mistakeShown" part
                     if (hurtByPlayer && !mistakeShown && !level.isFailed() && !dialogue.isActive()) {

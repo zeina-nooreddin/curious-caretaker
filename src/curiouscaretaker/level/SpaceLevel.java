@@ -9,7 +9,7 @@ import javafx.scene.image.Image;
 // Final scene: speech, portal opening, alien entering, then the portal closing.
 public class SpaceLevel extends Level {
 
-    // The ending, one part after the other (in seconds)
+    // Each timer controls one step: portal appears, alien travels and fades, portal closes.
     private static final double OPEN_SECONDS = 1.2;   // The portal grows open (the alien keeps floating meanwhile)
     private static final double MOVE_SECONDS = 1.8;   // The alien glides over to the portal, shrinking and fading as it goes in
     private static final double HOLD_SECONDS = 0.4;   // The empty portal stays open for a moment
@@ -32,6 +32,7 @@ public class SpaceLevel extends Level {
     private static final double PORTAL_Y = HEIGHT / 2 - PORTAL_RAISE; // Where the middle of the PICTURE is
     private static final double ALIEN_END_Y = HEIGHT / 2;             // Where the middle of the ALIEN ends up
 
+    // Load the galaxy portal once so each animation frame can reuse the same image.
     private final Image portal = new Image(getClass().getResource(
             "/curiouscaretaker/levelSprites/space/portal.png").toExternalForm());
     private Player player;
@@ -66,16 +67,16 @@ public class SpaceLevel extends Level {
         // The ending moves the alien automatically; normal controls stay disabled.
     }
 
-    // Main calls this after the final speech. Repeated calls must not reset it.
+    // Main calls this after the final speech; later game frames must not restart the ending.
     public void finish() {
-        // Nothing else to remember: the alien just keeps floating, from the spot where it is right now
+    // Keep the alien's current position so the change from floating to travel feels continuous.
         endingStarted = true;
     }
 
     @Override
     public void addTime(double seconds) {
         super.addTime(seconds);
-        // Main does not call addTime during dialogue or pause, so this pauses too.
+    // Main stops adding time during dialogue and pause screens, so this animation pauses too.
         if (endingStarted && !isComplete()) {
             endingSeconds = Math.min(END_SECONDS, endingSeconds + Math.max(0, seconds));
         }
@@ -86,7 +87,7 @@ public class SpaceLevel extends Level {
         return endingStarted && endingSeconds >= END_SECONDS;
     }
 
-    // How far along a part is: 0 before it starts, 1 once it is over (elapsed and duration are in seconds)
+    // Turn elapsed seconds into progress from 0 (not started) to 1 (finished).
     private double progress(double elapsed, double duration) {
         return Math.max(0, Math.min(1, elapsed / duration));
     }
@@ -107,7 +108,7 @@ public class SpaceLevel extends Level {
         gc.drawImage(getBackground(), 0, 0, WIDTH, HEIGHT);
         if (player == null || isComplete()) return;
 
-        // Before the ending: the alien floats in the middle of space (draw runs every frame, even during the speech)
+        // Keep the alien gently floating in space while the final conversation plays.
         if (!endingStarted) {
             floatSeconds = (System.nanoTime() - startNanos) / 1e9;
             player.setPosition(centreX, centreY + bobAt(floatSeconds));
@@ -132,7 +133,7 @@ public class SpaceLevel extends Level {
         gc.drawImage(portal, PORTAL_X - width / 2, PORTAL_Y - height / 2, width, height);
         gc.restore();
 
-        // The alien never stops floating: the float carries on from where it was, and then gets smaller
+        // Continue the float during the trip so the alien does not suddenly freeze.
         // the closer the alien is to the portal, so it settles down smoothly instead of freezing in place
         double bob = bobAt(floatSeconds + endingSeconds) * (1 - moving);
 

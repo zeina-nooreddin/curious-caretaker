@@ -7,6 +7,8 @@ import curiouscaretaker.entities.Patient;
 
 public class Dialogues {
 
+    // DialogueManager displays these lines; this class keeps the conversation writing together.
+    // DialogueManager draws these lines; this class keeps the written conversations together.
     private Dialogues() {
     }
 
@@ -49,6 +51,8 @@ public class Dialogues {
 
     // Supply IDs match the six patients created in LevelBuilder.buildWard().
     // Keep the request tied to getNeed(), so the story and delivery rules agree.
+    // Match each patient's conversation to the supply the hospital level expects.
+    // Pick a request and thank-you that match the patient's actual supply requirement.
     public static List<Line> patientConversation(Patient patient, boolean thanks) {
         String name;
         String greeting;
@@ -92,6 +96,8 @@ public class Dialogues {
                 thankYou = "Ahh, much better! That was out-of-this-world service.";
                 break;
         }
+        // The patient's current sprite supplies the sick face before help or healed face after.
+        // The portrait follows the patient's current state: sick before care, healed afterward.
         if (thanks) {
             return Arrays.asList(
                     new Line(name, thankYou, "happy", null, patient.getDialoguePortrait()),
@@ -103,6 +109,8 @@ public class Dialogues {
                 alien("On my way! I'll bring it right back.", "happy"));
     }
 
+    // Introductions explain each place and give the player its basic goal.
+    // Opening conversations introduce each place and its main task.
     public static final List<Line> CYBER_INTRO = Arrays.asList(
             alien("Woahhh! Where am I? So many glowing boxes!", "surprised"),
 
@@ -138,6 +146,8 @@ public class Dialogues {
     //  SECRET LEVEL (space): the alien's thoughts
     // =====================================================
 
+    // In the final scene, the alien reflects on what it learned while helping others.
+    // In the last scene, the alien reflects on what it learned by helping others.
     public static final List<Line> SPACE_INTRO = Arrays.asList(
             alien("Hmm... So that's what helping others is like!", "surprised"),
             alien("In the mainframe, I fixed something broken. It felt wonderful!", "happy"),
@@ -153,6 +163,8 @@ public class Dialogues {
             alien("It's time for me to float home... I can't wait to tell all of my friends!", "happy")
     );
 
+    // Main uses this reaction for the first Cyber mistake that costs a heart.
+    // Main uses this short reaction after the first Cyber heart loss.
     public static final List<Line> CYBER_WRONG_BIN = Arrays.asList(
             system("Incorrect bin! One heart has been lost."),
             alien("Aww, my little heart! I'll be more careful.", "sad")
@@ -164,6 +176,8 @@ public class Dialogues {
             alien("Even a tiny alien can make a big difference, hahas!", "happy")
     );
 
+    // These lines introduce the garden's watering task and oil-spill hazard.
+    // These lines introduce the garden's watering task and oil-spill hazard.
     public static final List<Line> GARDEN_INTRO = Arrays.asList(
             alien("Ooo! Pretty plants! Wait... why so gloomy?", "surprised"),
 
@@ -204,6 +218,8 @@ public class Dialogues {
             alien("Taking care of a world makes my heart grow too!", "happy")
     );
 
+    // The doctor explains how to hear each patient's need and deliver the right supply.
+    // The doctor explains how to hear each patient's need and bring the right supply.
     public static final List<Line> HOSPITAL_INTRO = Arrays.asList(
             alien("Woahhh! Why are so many humans lying down?", "surprised"),
 

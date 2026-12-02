@@ -14,7 +14,7 @@ import javafx.scene.text.Text;
 
 public class DialogueManager {
 
-    // One line of a conversation: who says it, what they say and which picture goes with it
+    // Each line packages the speaker, words, expression and optional picture together.
     public static class Line {
 
         public final String speaker;
@@ -44,10 +44,12 @@ public class DialogueManager {
         }
     }
 
+    // Track the conversation that's open and the line currently displayed.
     private List<Line> lines;
     private int currentLine = 0;
     private boolean active = false;
 
+    // Keep portraits and icons in memory so they can be reused between frames.
     private final Map<String, Image> portraits = new HashMap<>();
     private final Map<String, Image> icons = new HashMap<>();
 
@@ -82,6 +84,7 @@ public class DialogueManager {
     private double portraitWidth;
     private double portraitHeight;
 
+    // Load the character art and font, then size the dialogue box to the window.
     public DialogueManager(double windowWidth, double windowHeight) {
 
         loadPortrait("happy", "alienSmile.png");
@@ -168,6 +171,7 @@ public class DialogueManager {
             return;
         }
 
+        // Start every new conversation from its first line.
         lines = newLines;
         currentLine = 0;
         active = true;
@@ -180,6 +184,7 @@ public class DialogueManager {
             return;
         }
 
+        // Space advances the conversation; close the box when there are no lines left.
         currentLine++;
 
         if (currentLine >= lines.size()) {
@@ -224,6 +229,7 @@ public class DialogueManager {
         // so the text starts at the same spot no matter who is talking
         double faceColumn = Math.max(portraitWidth, PATIENT_FACE_SIZE);
 
+        // Patient faces are cropped from their existing artwork and shown beside the text.
         if (line.portrait != null) {
             // All six patient sprites have the face in the upper-left part.
             // Reuse that face, keeping its aspect ratio, instead of adding new art.
@@ -237,6 +243,7 @@ public class DialogueManager {
             gc.drawImage(line.portrait, 0, 0, faceWidth, faceHeight,
                     BOX_X + 15 + (faceColumn - width) / 2, BOX_Y + (BOX_HEIGHT - height) / 2, width, height);
             textX = BOX_X + 15 + faceColumn + 15;
+        // Match the alien portrait to the expression chosen for this line.
         } else if (line.speaker.equalsIgnoreCase("Alien")) {
 
             // Pick the face for this line. Unknown names fall back to happy
@@ -271,6 +278,7 @@ public class DialogueManager {
         }
 
         // A small picture (file icon) on the left, with the text pushed to the right of it
+        // Instruction lines can show an item picture next to the explanation.
         if (line.iconPath != null) {
 
             Image icon = loadIcon(line.iconPath);
@@ -292,6 +300,7 @@ public class DialogueManager {
         }
 
         // The speaker's name (purple with a green outline)
+        // Purple speaker name with a lime outline.
         gc.setFont(nameFont);
         gc.setFill(NAME_FILL);
         gc.setStroke(NAME_STROKE);
@@ -301,6 +310,7 @@ public class DialogueManager {
         gc.fillText(line.speaker, textX, BOX_Y + 28);
 
         // The sentence (green with a purple outline)
+        // Lime dialogue text with a purple outline.
         gc.setFont(dialogueFont);
         gc.setFill(TEXT_FILL);
         gc.setStroke(TEXT_STROKE);
