@@ -28,18 +28,6 @@ public class Dialogues {
         return new Line("Doctor", text);
     }
 
-    private static Line grandma(String text) {
-        return new Line("Grandma", text);
-    }
-
-    private static Line kid(String text) {
-        return new Line("Kid", text);
-    }
-
-    private static Line man(String text) {
-        return new Line("Man", text);
-    }
-
     private static Line file(String text, String imageName) {
         return new Line(
                 "System",
@@ -141,13 +129,8 @@ public class Dialogues {
 
             alien("Hehe! I'm ready to save the day!", "happy")
     );
-    
-        // =====================================================
-    //  SECRET LEVEL (space): the alien's thoughts
-    // =====================================================
 
     // In the final scene, the alien reflects on what it learned while helping others.
-    // In the last scene, the alien reflects on what it learned by helping others.
     public static final List<Line> SPACE_INTRO = Arrays.asList(
             alien("Hmm... So that's what helping others is like!", "surprised"),
             alien("In the mainframe, I fixed something broken. It felt wonderful!", "happy"),

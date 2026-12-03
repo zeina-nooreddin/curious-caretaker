@@ -391,19 +391,19 @@ public class Main extends Application {
                     }
                 }
 
+                // Space moves a conversation on to its next line (and closes it after the last line)
+                if (!paused && !failed
+                        && spaceJustPressed && dialogue.isActive()) {
+
+                    dialogue.nextDialogue();
+                }
+
                 // A win opens the ending conversation first: the LEVEL COMPLETE message waits until it is closed
                 // Let any conversation already on screen finish before showing the level ending.
                 if (complete && !endingShown && !dialogue.isActive()) {
 
                     endingShown = true;
                     dialogue.startDialogue(endingFor(currentLevel));
-                }
-
-                // Space moves a conversation on to its next line (and closes it after the last line)
-                if (!paused && !failed
-                        && spaceJustPressed && dialogue.isActive()) {
-
-                    dialogue.nextDialogue();
                 }
 
                 boolean frozen = paused || failed || complete;
@@ -474,7 +474,7 @@ public class Main extends Application {
                 if (level.isFailed()) {
                     hud.drawMessage(gc, "GAME OVER", "Click anywhere to try again");
                 } else if (complete && !dialogue.isActive() && level instanceof SpaceLevel) {
-                    hud.drawMessage(gc, "THE END", "Thank you for playing - click to continue");
+                    hud.drawMessage(gc, "THE END", "Thank you for playing!");
                 } else if (complete && !dialogue.isActive()) {
                     hud.drawMessage(gc, "LEVEL COMPLETE", "Time " + Hud.formatTime(level.getTime()) + " - click to continue");
                 } else if (paused) {
