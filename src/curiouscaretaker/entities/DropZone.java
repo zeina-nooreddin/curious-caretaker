@@ -6,20 +6,17 @@ import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
-
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/* An area where the player delivers items
-Cybersecurity: phishing and safe bins, each accepting one data type
-Sustainability: wilted plants that accept water, recycling bins that accept waste
-Healthcare: patients that accept the supply matching their symptom
-Items are matched by their id ({@link Item#getId()})
-Use {@link #tryDeliver(Player)} from the level when the player presses J */
+/* A specific zone where the player delivers items
+Cybersecurity level: different bins, each accepting a specific file
+Garden level: wilted plants that accept water
+Hospital level: patients that accept a supply matching his/her symptom */
 
 public class DropZone extends Item {
 
-    // How far (in pixels) around the zone the player may stand and still interact
+    // How far (in pixels) around the zone the player can stand and still interact
     private static final double INTERACT_MARGIN = 16;
 
     private final double x;
@@ -33,12 +30,12 @@ public class DropZone extends Item {
 
     private int deliveredCount = 0;
 
-    private Image idleSprite;       // example: wilted plant
-    private Image completedSprite;  // example: revived plant
+    private Image idleSprite; // example: wilted plant
+    private Image completedSprite; // example: revived plant
 
-    private Predicate<Item> validator;       // optional custom rule, overrides type match
-    private Consumer<Item> onDelivery;       // called after each accepted delivery
-    private Runnable onComplete;             // called once when requiredCount is reached
+    private Predicate<Item> validator; // optional custom rule, overrides type match
+    private Consumer<Item> onDelivery; // called after each accepted delivery
+    private Runnable onComplete; // called once when requiredCount is reached
 
     public DropZone(double x, double y, double width, double height,
                     String acceptedType, String label) {
@@ -58,8 +55,7 @@ public class DropZone extends Item {
     }
 
     // Logic
-    
-    // True if the item is valid for this zone and the zone still needs deliveries
+    // True if the item is correct for this zone and the zone still needs deliveries
     public boolean accepts(Item item) {
         if (item == null || isComplete()) {
             return false;
@@ -70,8 +66,8 @@ public class DropZone extends Item {
         return acceptedType != null && acceptedType.equals(item.getId());
     }
 
-    /* Attempts to deliver an item. Returns true if it was accepted, the caller (example: Player/InputHandler) should then remove the item from the inventory
-    Returns false if rejected, so the item stays with the player and the level can apply a penalty or show dialogue */
+    /* Returns true if item was accepted, the caller (example: Player/InputHandler) should then remove the item from the inventory
+    Returns false if rejected, so the item stays with the player and the player loses a heart */
     
     public boolean deliver(Item item) {
         if (!accepts(item)) {
@@ -100,10 +96,9 @@ public class DropZone extends Item {
         return isPlayerInRange(player.getBodyBounds());
     }
 
-    /* Call when the player presses J. If the player is holding an item, is next to this zone, and the zone accepts the item,
-    the item is delivered and removed from the player's hands. Returns true if a delivery happened
-    Returning false means nothing changed (not holding, too far, or wrong item), so the level can show dialogue or apply a penalty */
-    
+    /* Call when J is pressed. If the player is holding an item near this zone and the item is accepted,
+    the item is delivered and removed from the player's hands, then returns true
+    Returns false when nothing changed (not holding, too far, or wrong item), so the level can show dialogue or remove a heart */
     public boolean tryDeliver(Player player) {
         if (!player.isHolding() || !isTouching(player)) {
             return false;
@@ -124,14 +119,13 @@ public class DropZone extends Item {
     }
 
     // Rendering
-
     public void draw(GraphicsContext gc) {
         Image sprite = isComplete() ? completedSprite : idleSprite;
 
         if (sprite != null) {
             gc.drawImage(sprite, x, y, width, height);
         } else {
-            // Placeholder: translucent box, green when complete
+            // Placeholder for sprite: translucent box, green when complete
             gc.setFill(isComplete() ? Color.web("#4caf50", 0.45) : Color.web("#ffffff", 0.18));
             gc.fillRect(x, y, width, height);
         }
@@ -151,7 +145,6 @@ public class DropZone extends Item {
     }
 
     // Bounds
-
     public Rectangle2D getBounds() {
         return new Rectangle2D(x, y, width, height);
     }
@@ -161,14 +154,13 @@ public class DropZone extends Item {
                 width + 2 * INTERACT_MARGIN, height + 2 * INTERACT_MARGIN);
     }
 
-    // Configuration setters
-
+    // Setters
     public void setSprites(Image idleSprite, Image completedSprite) {
         this.idleSprite = idleSprite;
         this.completedSprite = completedSprite;
     }
 
-    // Custom acceptance rule (example: patient needs the supply matching a symptom)
+    // Acceptance rule (example: patient needs a specific supply matching his/her symptom)
     public void setValidator(Predicate<Item> validator) {
         this.validator = validator;
     }
@@ -182,7 +174,6 @@ public class DropZone extends Item {
     }
 
     // Getters
-
     public String getAcceptedType() {
         return acceptedType;
     }

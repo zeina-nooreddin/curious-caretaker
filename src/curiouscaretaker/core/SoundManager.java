@@ -11,26 +11,26 @@ import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 
-// Plays the background music (one track for the menu and one for each level) and the sound effects (the hurt sound)
-// Main only says WHAT should play (playMenu / playLevel / playHurt), this class does the rest
-// Needs the sound files in the sounds folder
+/* Plays the background music (one track for the menu and one for each level) and the sound effects (the hurt sound)
+Main only says what should play (playMenu / playLevel / playHurt), this class does the rest
+Needs the sound files in the sounds folder */
 public class SoundManager {
 
-    // Where the music files live
+    // Where the music files are stored
     private static final String SOUNDS = "/curiouscaretaker/sounds/";
 
-    // The music of each screen. The level tracks are in the SAME ORDER as LEVEL_NAMES in Main:
-    // CYBER, GARDEN, HOSPITAL, ???
+    // The music of each screen. The level tracks are in the same order as LEVEL_NAMES in Main
+    // Cyber, Garden, Hospital, ???
     private static final String MENU_TRACK = "MenuTrack.mp3";
     private static final String[] LEVEL_TRACKS = {"CyberTrack.mp3", "GardenTrack.mp3", "MedicTrack.mp3", "SpaceTrack.mp3"};
 
     // The sound effect played every time the player loses a heart
     private static final String HURT_SOUND = "hurtSound.mp3";
 
-    // How loud the hurt sound is (0.0 to 1.0). CHANGE THIS to make it louder or quieter
+    // How loud the hurt sound is (0.0 to 1.0). Change to make it louder or quieter
     private static final double EFFECT_VOLUME = 0.8;
 
-    // How loud the music is: 0.0 = silent, 1.0 = full volume. CHANGE THIS to make the music louder or quieter
+    // How loud the music is: 0.0 = silent, 1.0 = full volume. Change to make it louder or quieter
     private static final double VOLUME = 0.5;
 
     // While the game is paused the music gets this much quieter (0.4 = 40% of the normal volume)
@@ -41,10 +41,10 @@ public class SoundManager {
     // Java can delete it in the middle of the song
     private final Map<String, MediaPlayer> players = new HashMap<>();
 
-    private AudioClip hurtClip;          // The hurt sound, loaded the first time it is needed
-    private boolean hurtLoaded = false;  // So a missing file is only reported once
+    private AudioClip hurtClip; // The hurt sound, loaded the first time the player loses a heart
+    private boolean hurtLoaded = false; // A missing file is only reported once
 
-    private MediaPlayer current; // The track that is playing now
+    private MediaPlayer current; // The track that is currently playing
     private boolean quiet = false;
 
     // Music for the start menu
@@ -59,8 +59,8 @@ public class SoundManager {
         }
     }
 
-    // The "ouch" sound, for when the player loses a heart
-    // (an AudioClip is made for short effects: it can play again straight away, even over itself)
+    // The hurt sound when the player loses a heart
+    // An AudioClip is made for short effects: it can play again straight away, even over itself)
     public void playHurt() {
         if (!hurtLoaded) {
             hurtLoaded = true;
@@ -71,7 +71,7 @@ public class SoundManager {
         }
     }
 
-    // Makes the music quieter (true) or normal (false), for example while the game is paused
+    // When true: makes the music quieter. When false: normal (example: when the game is paused)
     public void setQuiet(boolean quiet) {
         if (this.quiet != quiet) {
             this.quiet = quiet;
@@ -81,7 +81,7 @@ public class SoundManager {
         }
     }
 
-    // Stops all music (Main calls this when the game closes)
+    // Stops all music (called by Main when the game closes)
     public void stopAll() {
         for (MediaPlayer player : players.values()) {
             if (player != null) {
@@ -95,7 +95,7 @@ public class SoundManager {
         return quiet ? VOLUME * QUIET_FACTOR : VOLUME;
     }
 
-    // Switches to this track. If it is already playing nothing happens,
+    // Switches to this track. If it's already playing nothing happens,
     // so restarting a level doesn't restart its song
     private void play(String fileName) {
         MediaPlayer next = getPlayer(fileName);
@@ -103,7 +103,7 @@ public class SoundManager {
             return;
         }
         if (current != null) {
-            current.stop(); // stop() also rewinds, so the song starts from the beginning next time
+            current.stop(); // Rewinds, so the song starts from the beginning next time
         }
         current = next;
         System.out.println("MUSIC: switching to " + fileName + (next == null ? " (could not be loaded)" : ""));
@@ -114,7 +114,7 @@ public class SoundManager {
     }
 
     // Loads a short sound effect (copied to a temporary file first, like the music)
-    // Returns null if anything goes wrong: the game keeps running without that sound
+    // Returns null if anything goes wrong, so the game keeps running without that sound
     private AudioClip loadClip(String fileName) {
         try {
             InputStream stream = getClass().getResourceAsStream(SOUNDS + fileName);
@@ -134,7 +134,7 @@ public class SoundManager {
         }
     }
 
-    // Loads a track the first time it is needed
+    // Loads a track the first time it's needed
     // If anything goes wrong the game keeps running without that music, and the Output window says why
     private MediaPlayer getPlayer(String fileName) {
         if (players.containsKey(fileName)) {

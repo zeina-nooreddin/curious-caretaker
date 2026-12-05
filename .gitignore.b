@@ -1,0 +1,1 @@
+/Curious Caretaker/nbproject/private/
